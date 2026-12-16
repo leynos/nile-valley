@@ -168,7 +168,7 @@ jobs:
       # `cargo install merman-cli` source build and its Rust toolchain.
       - name: Install Nixie and Merman
         id: install-nixie
-        uses: leynos/shared-actions/.github/actions/install-nixie@c5a54701c8603a0fa756a6b34c49bc2af75a6c11
+        uses: leynos/shared-actions/.github/actions/install-nixie@2d901a5632dcd7540800be299ce56f3251945a21
         with:
           nixie-version: ${{ env.NIXIE_VERSION }}
           merman-version: ${{ env.MERMAN_VERSION }}
@@ -288,7 +288,7 @@ jobs:
       - name: Install mdtablefix
         # `make check-fmt` runs `mdtablefix --check --git`; 0.6.0 is the
         # first release with `--check` and `--git`.
-        uses: leynos/shared-actions/.github/actions/install-mdtablefix@c5a54701c8603a0fa756a6b34c49bc2af75a6c11
+        uses: leynos/shared-actions/.github/actions/install-mdtablefix@2d901a5632dcd7540800be299ce56f3251945a21
         with:
           version: "0.6.1"
 
