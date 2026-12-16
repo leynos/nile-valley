@@ -55,10 +55,7 @@ INSTALLER_STEP_IDS = (
     "expose-local-bin",
     "tooling-cache",
     "workspace-uv-cache",
-    "bun-cache",
-    "puppeteer-cache",
     "tflint-cache",
-    "setup-bun",
     "setup-uv",
     "install-nixie",
     "setup-helm",
@@ -67,8 +64,6 @@ INSTALLER_STEP_IDS = (
     "install-actionlint",
     "install-checkmake",
     "install-tflint",
-    "install-dependencies",
-    "expose-node-modules-bin",
 )
 
 # Installers that download a release artefact and must skip the download when
@@ -80,9 +75,7 @@ PROBE_GUARDED_INSTALLERS = {
     "install-checkmake": ("checkmake --version",),
 }
 
-# The verification targets. `make deps` is an installer, not a gate, so it is
-# deliberately absent: it belongs before the first gate rather than being one.
-# `markdownlint` is deliberately absent: Markdown linting runs through the
+# The verification targets. `markdownlint` is deliberately absent: Markdown linting runs through the
 # pinned markdownlint-cli2 action, as the estate's markdown-formatting-baseline
 # rule requires, not through a Make invocation.
 GATE_TARGETS = (

@@ -20,14 +20,13 @@ chart.
 
 ## Development setup
 
-Install Bun and Python tooling, then pull dependencies through the Makefile:
-
-```bash
-make deps
-```
-
 The test suite relies on `uv` for isolated Python runs. Ensure `uv` is
 available in the PATH before running `make test`.
+
+Diagram validation (`make nixie`) needs `nixie` and `merman-cli` on the PATH
+and no browser: run `uv tool install nixie-cli==1.1.0` and
+`cargo binstall merman-cli@0.7.0`. See the developers' guide for the Markdown
+lint prerequisites.
 
 ## OpenTofu provider lockfile
 
@@ -40,7 +39,7 @@ providers with `tofu init -upgrade`, include the updated lockfile in the commit.
 Use the Makefile targets for formatting, linting, and tests:
 
 ```bash
-# Format scripts (Biome)
+# Format Markdown
 make fmt
 
 # Lint scripts, actions, and infra

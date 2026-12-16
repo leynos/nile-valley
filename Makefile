@@ -38,9 +38,7 @@ export CERT_MANAGER_VAULT_CA_BUNDLE_PEM
 export VAULT_ESO_KUBECONFIG_PATH VAULT_ESO_VAULT_ADDRESS VAULT_ESO_CA_BUNDLE_PEM
 export VAULT_ESO_APPROLE_ROLE_ID VAULT_ESO_APPROLE_SECRET_ID
 
-BIOME_VERSION ?= 2.3.1
 MARKDOWNLINT_CLI2_VERSION ?= 0.14.0
-TYPESCRIPT_VERSION ?= 5.9.2
 UV ?= uv
 UV_ENV = UV_CACHE_DIR=.uv-cache UV_TOOL_DIR=.uv-tools
 
@@ -56,7 +54,7 @@ GO_CACHE_ROOT ?= $(HOME)/.cache/go
 GO_TEST_ENV := GOPATH=$(GO_CACHE_ROOT) GOMODCACHE=$(GO_CACHE_ROOT)/pkg/mod GOCACHE=$(GO_CACHE_ROOT)/build
 
 # Place one consolidated PHONY declaration near the top of the file
-.PHONY: all clean fmt lint test typecheck deps \
+.PHONY: all clean fmt lint test \
         check-fmt check-test-deps interrogate markdownlint markdownlint-docs mermaid-lint nixie spelling \
         yamllint \
         lint-makefile lint-actions lint-infra conftest tofu doks-test doks-policy fluxcd-test fluxcd-policy \
@@ -74,7 +72,7 @@ MDTABLEFIX ?= mdtablefix
 MDTABLEFIX_SELECT = --git --include-untracked
 MDTABLEFIX_RULES = --wrap --renumber --breaks --ellipsis --fences
 
-all: check-fmt lint typecheck test spelling
+all: check-fmt lint test spelling
 
 clean:
 	rm -rf node_modules .uv-cache
@@ -85,7 +83,6 @@ fmt:
 
 lint:
 	$(MAKE) interrogate
-	$(call exec_or_bunx,biome,ci --formatter-enabled=true --reporter=github scripts,@biomejs/biome@$(BIOME_VERSION))
 	$(MAKE) lint-makefile lint-actions lint-infra
 
 # Interrogate measures docstring presence over the Python files it scans under
@@ -110,9 +107,6 @@ interrogate:
 	    printf '%s\n' 'interrogate: undocumented definitions remain (or the MISSED check failed); see above' >&2; \
 	    exit 1; \
 	  fi
-
-typecheck:
-	$(call exec_or_bunx,tsc,--allowJs --checkJs --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext scripts/install-mermaid-browser.mjs,typescript@$(TYPESCRIPT_VERSION))
 
 # Validate Makefile style and structure
 lint-makefile:
@@ -154,11 +148,7 @@ scripts-test:
 		--with "cmd-mox==0.2.0" \
 		pytest scripts/tests
 
-deps:
-	bun install
-
 check-fmt:
-	$(call exec_or_bunx,biome,ci --formatter-enabled=true --reporter=github scripts,@biomejs/biome@$(BIOME_VERSION))
 	$(MDTABLEFIX) --check $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
 
 INFRA_TEST_TARGETS := \
@@ -198,11 +188,7 @@ spelling:
 	@$(TYPOS_CONFIG_BUILDER) gate --repository .
 
 nixie:
-	bun install
-	bun scripts/install-mermaid-browser.mjs
-	# CI currently requires --no-sandbox; remove once nixie supports
-	# environment variable control for this option
-	nixie --no-sandbox
+	nixie --renderer merman
 
 yamllint:
 	$(UV) run scripts/lint_helm_manifests.py --kube-version $(KUBE_VERSION)

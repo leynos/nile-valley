@@ -27,7 +27,7 @@ from workflow_gate_support import (
 if typ.TYPE_CHECKING:
     from workflow_gate_support import Document
 
-# The gates the workflow must run. `make deps` is setup, not a gate.
+# The gates the workflow must run.
 # `make markdownlint` is deliberately absent: Markdown linting runs through
 # the pinned markdownlint-cli2 action, as the estate's
 # markdown-formatting-baseline rule requires, not through a Make invocation.
@@ -36,15 +36,13 @@ REQUIRED_GATES = (
     "make nixie",
     "make yamllint",
     "make lint",
-    "make typecheck",
     "make check-fmt",
     "make test",
 )
 
 # The gates put through the mutation harness. Proof that the contract bites is
-# only meaningful per gate, because each one is found by its own step, and the
-# newest of them (`typecheck`) is the one a later edit is most likely to drop.
-MUTATED_GATES = ("make lint", "make typecheck")
+# only meaningful per gate, because each one is found by its own step.
+MUTATED_GATES = ("make lint", "make nixie")
 
 
 @pytest.fixture(name="document")
