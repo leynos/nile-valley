@@ -203,11 +203,11 @@ shape instead: the job exists, some step's entire `run` is the gate command,
 and neither the job nor that step carries a condition. A condition is detected
 by the presence of the `if` key, never by its value, because `if: false` parses
 to a boolean and a plausible condition such as a push-only one is not falsy at
-all. Ten mutations are proved to fail the contract, for each of the two newest
-gates: a condition on the step in both its boolean and its string spelling, a
-condition on the job, a push-only condition on either, a wrapper that leaves
-the command unreachable, a `|| true` suffix, a mistyped command, a removed step
-and a removed `pull_request` trigger.
+all. Ten mutations are proved to fail the contract, for each of the `make lint`
+and `make nixie` gates: a condition on the step in both its boolean and its
+string spelling, a condition on the job, a push-only condition on either, a
+wrapper that leaves the command unreachable, a `|| true` suffix, a mistyped
+command, a removed step and a removed `pull_request` trigger.
 
 The same workflow is read a second time by `act`, in
 `test_workflow_act_integration.py`. That is not a duplicate of the contract
@@ -608,6 +608,12 @@ cargo binstall merman-cli@0.7.0
 when it is absent, so install either a standalone `markdownlint-cli2` or Bun.
 CI lints Markdown with the pinned `markdownlint-cli2` action and installs no
 Bun.
+
+`make check-fmt` runs `mdtablefix --check`, which needs `mdtablefix` 0.6.0 or
+later on `PATH`; CI installs it with the pinned `install-mdtablefix` action.
+There is no `make deps` and no Bun setup: the repository has no JavaScript
+dependencies, and the Mermaid CLI, Puppeteer, Biome and TypeScript checks were
+removed with the only script that needed them.
 
 ### Cache ownership
 

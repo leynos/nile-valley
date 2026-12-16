@@ -42,7 +42,7 @@ REQUIRED_GATES = (
 
 # The gates put through the mutation harness. Proof that the contract bites is
 # only meaningful per gate, because each one is found by its own step.
-MUTATED_GATES = ("make lint",)
+MUTATED_GATES = ("make lint", "make nixie")
 
 
 @pytest.fixture(name="document")
