@@ -54,11 +54,6 @@ def _gate_command(template: str) -> str:
 CONVERTED_GATES = {
     "lint-actions": "scripts/lint_actions.py",
     "yamllint": "scripts/lint_helm_manifests.py --kube-version {KUBE_VERSION}",
-    "check-fmt": (
-        "scripts/run_bun_tool.py --tool biome "
-        "--package @biomejs/biome@{BIOME_VERSION} "
-        "-- ci --formatter-enabled=true --reporter=github scripts"
-    ),
     "markdownlint": (
         "scripts/run_bun_tool.py --tool markdownlint-cli2 "
         "--package markdownlint-cli2@{MARKDOWNLINT_CLI2_VERSION} -- '**/*.md'"

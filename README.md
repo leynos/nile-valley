@@ -20,12 +20,6 @@ chart.
 
 ## Development setup
 
-Install Bun and Python tooling, then pull dependencies through the Makefile:
-
-```bash
-make deps
-```
-
 The test suite relies on `uv` for isolated Python runs. Ensure `uv` is
 available in the PATH before running `make test`.
 
@@ -40,7 +34,7 @@ providers with `tofu init -upgrade`, include the updated lockfile in the commit.
 Use the Makefile targets for formatting, linting, and tests:
 
 ```bash
-# Format scripts (Biome)
+# Format Markdown
 make fmt
 
 # Lint scripts, actions, and infra

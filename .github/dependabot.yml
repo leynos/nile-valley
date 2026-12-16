@@ -27,30 +27,6 @@ updates:
     cooldown:
       default-days: 7
 
-  # Enable version updates for the Bun-managed package.json at the
-  # repository root (bun.lock is the lockfile)
-  - package-ecosystem: "bun"
-    directory: "/"
-    open-pull-requests-limit: 2
-    labels:
-      - "dependencies"
-      - "bun"
-    schedule:
-      interval: "daily"
-      day: "monday"
-      time: "02:10"
-      timezone: "Etc/UTC"
-    groups:
-      npm-minor-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-    cooldown:
-      default-days: 7
-      semver-major-days: 14
-
   # Enable version updates for Helm charts
   - package-ecosystem: "helm"
     directory: "/deploy/charts/example-app"

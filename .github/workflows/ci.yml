@@ -22,7 +22,6 @@ env:
   ACTIONLINT_VERSION: '1.7.10'
   ACTIONLINT_SHA256: f4c76b71db5755a713e6055cbb0857ed07e103e028bda117817660ebadb4386f
   ACTION_VALIDATOR_VERSION: '0.8.0'
-  BUN_VERSION: '1.3.5'
   CHECKMAKE_VERSION: '0.3.2'
   CHECKMAKE_SHA256: e2effb876913f3ee2caef0ba35f6202c5e8a3cd55a077d8d2b9ce2034257b6af
   HELM_VERSION: v3.15.0
@@ -140,34 +139,6 @@ jobs:
           restore-keys: |
             workspace-uv-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-
 
-      # Cache owner: Bun's package download store. `node_modules` is
-      # deliberately not archived; a frozen `bun install` from a warm download
-      # cache is cheaper than restoring the installed tree.
-      - name: Restore Bun install cache
-        id: bun-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: >-
-            bun-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{
-            env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            bun-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-
-
-      # Cache owner: the Chrome build that Puppeteer downloads for Mermaid
-      # rendering. The lockfile hash pins the Puppeteer version that decides
-      # which browser revision `scripts/install-mermaid-browser.mjs` fetches.
-      - name: Restore Puppeteer browser cache
-        id: puppeteer-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/.cache/puppeteer
-          key: >-
-            puppeteer-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{
-            hashFiles('bun.lock') }}
-          restore-keys: |
-            puppeteer-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-
-
       # Cache owner: TFLint's downloaded plugin binaries. `make lint-infra`
       # runs `tflint --init` in eleven module directories, so a cold plugin
       # tree is eleven downloads of the same archives.
@@ -181,12 +152,6 @@ jobs:
             env.TFLINT_VERSION }}-${{ hashFiles('infra/**/.tflint.hcl') }}
           restore-keys: |
             tflint-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-
-
-      - name: Setup Bun
-        id: setup-bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
 
       # `enable-cache` is off because the tooling cache step above owns
       # `~/.cache/uv`; two owners for one path is a policy failure.
@@ -298,14 +263,6 @@ jobs:
         with:
           tflint_version: ${{ env.TFLINT_VERSION }}
 
-      - name: Install dependencies
-        id: install-dependencies
-        run: make deps
-
-      - name: Add node_modules/.bin to PATH
-        id: expose-node-modules-bin
-        run: echo "${{ github.workspace }}/node_modules/.bin" >> "$GITHUB_PATH"
-
       - name: Spelling
         run: make spelling
 
@@ -327,9 +284,6 @@ jobs:
 
       - name: Lint
         run: make lint
-
-      - name: Type check
-        run: make typecheck
 
       - name: Install mdtablefix
         # `make check-fmt` runs `mdtablefix --check --git`; 0.6.0 is the
@@ -370,24 +324,6 @@ jobs:
             workspace-uv-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment
             }}-${{ hashFiles('Makefile') }}
 
-      - name: Save Bun install cache
-        if: github.ref == 'refs/heads/main' && steps.bun-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: >-
-            bun-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{
-            env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
-
-      - name: Save Puppeteer browser cache
-        if: github.ref == 'refs/heads/main' && steps.puppeteer-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/.cache/puppeteer
-          key: >-
-            puppeteer-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{
-            hashFiles('bun.lock') }}
-
       - name: Save TFLint plugin cache
         if: github.ref == 'refs/heads/main' && steps.tflint-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -404,8 +340,6 @@ jobs:
           TOOL_PINS: ${{ steps.pins.outputs.pins }}
           TOOLING_HIT: ${{ steps.tooling-cache.outputs.cache-hit }}
           WORKSPACE_UV_HIT: ${{ steps.workspace-uv-cache.outputs.cache-hit }}
-          BUN_HIT: ${{ steps.bun-cache.outputs.cache-hit }}
-          PUPPETEER_HIT: ${{ steps.puppeteer-cache.outputs.cache-hit }}
           TFLINT_HIT: ${{ steps.tflint-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
@@ -414,7 +348,5 @@ jobs:
             printf -- "- tool pins: \`%s\`\n" "$TOOL_PINS"
             printf -- "- tooling hit: \`%s\`\n" "$TOOLING_HIT"
             printf -- "- workspace uv hit: \`%s\`\n" "$WORKSPACE_UV_HIT"
-            printf -- "- bun hit: \`%s\`\n" "$BUN_HIT"
-            printf -- "- puppeteer hit: \`%s\`\n" "$PUPPETEER_HIT"
             printf -- "- tflint hit: \`%s\`\n" "$TFLINT_HIT"
           } >> "$GITHUB_STEP_SUMMARY"

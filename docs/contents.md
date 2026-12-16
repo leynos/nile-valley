@@ -74,5 +74,3 @@
   tests. *Audience: automation authors.*
 - [Complexity antipatterns and refactoring strategies](complexity-antipatterns-and-refactoring-strategies.md)
   – managing code complexity. *Audience: implementers and maintainers.*
-- [Biome configuration schema](biome-schema.json) – JSON schema for
-  `biome.json`. *Audience: contributors editing Biome settings.*

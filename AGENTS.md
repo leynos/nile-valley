@@ -270,27 +270,6 @@ browser‑only runtime.
 - Note: `audit` requires a committed `bun.lock`; `audit:snyk` requires
       installed dependencies—run `bun install` before invoking it.
 
-  In this repository, Biome is orchestrated via the Makefile along with Rust
-  tooling. Prefer these entry points locally and in CI:
-
-  ```bash
-  # Format all code (Rust + JS/TS via Biome)
-  make fmt
-
-  # Lint all code (Clippy + Biome CI)
-  make lint
-
-  # Check formatting only (no writes)
-  make check-fmt
-  ```
-
-  You can also call Biome directly through Bun when needed:
-
-  ```bash
-  bun x biome format --write
-  bun x biome ci frontend-pwa packages/tokens/src packages/tokens/build packages/types/src
-  ```
-
 ### Compiler Configuration (Make It Sharp)
 
 Use a strict `tsconfig.json` suitable for browser builds:

@@ -135,13 +135,13 @@ mapping down. Nothing below that boundary consults `os.environ`, so the
 variables a decision was made from are the ones the caller can see, and the
 module registry is a read-only mapping for the same reason.
 
-| Script                   | Recipes it owns                                  |
-| ------------------------ | ------------------------------------------------ |
-| `lint_actions.py`        | `lint-actions`                                   |
-| `lint_helm_manifests.py` | `yamllint`                                       |
-| `run_bun_tool.py`        | `lint`, `typecheck`, `check-fmt`, `markdownlint` |
-| `tofu_example_gate.py`   | the `*-test` validate and plan steps             |
-| `tofu_plan_policy.py`    | the `*-policy` plan, export and conftest run     |
+| Script                   | Recipes it owns                              |
+| ------------------------ | -------------------------------------------- |
+| `lint_actions.py`        | `lint-actions`                               |
+| `lint_helm_manifests.py` | `yamllint`                                   |
+| `run_bun_tool.py`        | `markdownlint`                               |
+| `tofu_example_gate.py`   | the `*-test` validate and plan steps         |
+| `tofu_plan_policy.py`    | the `*-policy` plan, export and conftest run |
 
 `scripts/_tofu_modules.py` holds each module's example path, gate variable,
 required companion variables and `-var` assignments, so one script serves every
@@ -324,61 +324,6 @@ specifically. Collapsing an import failure into "stale examples" is what let an
 exemption for a deleted module satisfy the shrink-only rule forever. The
 checked set is separately asserted to be larger than the exempted one, so the
 list cannot grow until the gate has nothing left to do.
-
-## The type check
-
-`scripts/install-mermaid-browser.mjs` is the one JavaScript file this
-repository ships, so it is the only one the compiler sees. `make typecheck`
-checks it with JavaScript checking enabled and emits nothing:
-
-```console
-$ make typecheck
-$ uv run scripts/run_bun_tool.py --tool tsc --package typescript@5.9.2 -- \
-    --allowJs --checkJs --noEmit --target ES2022 \
-    --module NodeNext --moduleResolution NodeNext \
-    scripts/install-mermaid-browser.mjs
-```
-
-`--allowJs` is what admits a `.mjs` file at all, and `--checkJs` is what makes
-the compiler report on it rather than merely parse it. `--noEmit` keeps the
-target read-only: it is a check, not a build, so the file is never rewritten
-and no `.js` output lands beside the source. The script runs only under Node's
-ES module resolution, and it writes through `process`, so `--target ES2022`,
-`--module NodeNext` and `--moduleResolution NodeNext` are the settings its
-imports and globals are checked against.
-
-The TypeScript version is pinned as `TYPESCRIPT_VERSION ?= 5.9.2` beside the
-other tool versions at the top of the `Makefile`, so it can be overridden for a
-one-off run the same way the rest can:
-
-```console
-make typecheck TYPESCRIPT_VERSION=5.9.1
-```
-
-The target is a member of `all` (`check-fmt lint typecheck test spelling`) and
-runs in CI as the `Type check` step, after `Lint`. Like the other gates it is
-reachable on its own, which is the loop to use while editing the script.
-
-The `Makefile` does not invoke `tsc` directly. It runs
-`$(UV) run scripts/run_bun_tool.py`, which prefers a `tsc` already on `PATH` —
-so a warm CI cache is used rather than a download — and otherwise obtains the
-pinned package through Bun's `x` command:
-
-```console
-uv run scripts/run_bun_tool.py --tool tsc --package typescript@5.9.2 -- <args>
-```
-
-`--` separates the runner's own options from the arguments passed through to
-`tsc`; `--package` is the version-pinned npm spec Bun fetches when the tool is
-absent. A non-zero `tsc` status reaches Make unchanged, so a type error fails
-the gate with the compiler's own diagnostic.
-
-`node_modules` has to be installed first. The script imports `node:fs`,
-`node:url`, the `puppeteer` package and a deep path inside it, so checking it
-outside an installed tree reports `Cannot find module 'puppeteer'` and
-`Cannot find name 'process'` rather than a type error of its own. Run
-`make deps` before `make typecheck`; the `install-dependencies` step already
-orders them that way in CI.
 
 ## The roadmap heading grammar
 
@@ -631,7 +576,6 @@ that holds the old binary.
 | Tool             | Source                                  | Verification                                         |
 | ---------------- | --------------------------------------- | ---------------------------------------------------- |
 | Nixie and Merman | `leynos/shared-actions` `install-nixie` | Pinned uv release; checksum-pinned Merman archive    |
-| Bun              | `oven-sh/setup-bun`                     | Pinned action commit and Bun version                 |
 | uv               | `astral-sh/setup-uv`                    | Pinned action commit and uv version                  |
 | Helm             | `azure/setup-helm`                      | Pinned action commit and Helm version                |
 | TFLint           | `terraform-linters/setup-tflint`        | Pinned action commit and TFLint version              |
@@ -655,13 +599,11 @@ carries the `v1` generation, `runner.os`, `runner.arch`, and
 GitHub-hosted runner. Caches use `actions/cache/restore` and
 `actions/cache/save` pinned to v6.1.0.
 
-| Owner step                      | Paths                                                                 | Key inputs beyond the common prefix     |
-| ------------------------------- | --------------------------------------------------------------------- | --------------------------------------- |
-| Restore tooling cache           | `~/.cache/uv`, `~/.local/share/uv`, `~/.local/bin`, `~/.cache/merman` | Digest of every tool pin                |
-| Restore workspace uv cache      | `.uv-cache`, `.uv-tools`                                              | `Makefile` hash                         |
-| Restore Bun install cache       | `~/.bun/install/cache`                                                | Bun version and `bun.lock` hash         |
-| Restore Puppeteer browser cache | `~/.cache/puppeteer`                                                  | `bun.lock` hash                         |
-| Restore TFLint plugin cache     | `~/.tflint.d/plugins`                                                 | TFLint version and `.tflint.hcl` hashes |
+| Owner step                  | Paths                                                                 | Key inputs beyond the common prefix     |
+| --------------------------- | --------------------------------------------------------------------- | --------------------------------------- |
+| Restore tooling cache       | `~/.cache/uv`, `~/.local/share/uv`, `~/.local/bin`, `~/.cache/merman` | Digest of every tool pin                |
+| Restore workspace uv cache  | `.uv-cache`, `.uv-tools`                                              | `Makefile` hash                         |
+| Restore TFLint plugin cache | `~/.tflint.d/plugins`                                                 | TFLint version and `.tflint.hcl` hashes |
 
 The three uv layers are cached together because restoring only the tool
 environments makes `uv tool install` report success while the shim is absent.
@@ -669,9 +611,7 @@ environments makes `uv tool install` report success while the shim is absent.
 owns it. `astral-sh/setup-uv` sets `enable-cache: false` for the same reason:
 two owners for `~/.cache/uv` is a policy failure.
 
-`node_modules` is deliberately not archived. A frozen install from a warm
-download cache is cheaper than restoring the installed tree, and no build
-product is cached at all.
+No build product is cached at all.
 
 Pull requests restore the trusted generation but never publish one. Every save
 step is guarded by `github.ref == 'refs/heads/main'`, which makes `main` the

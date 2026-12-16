@@ -49,10 +49,9 @@ TIMEOUT_SECONDS = 120
 # rather than hanging or quietly reaching a real one.
 ABSENT_SOCKET = "unix:///nonexistent/act-probe.sock"
 
-# The gate this change added, as the workflow spells it. Asserted here rather
-# than left implicit so the act checks and the gate contract cannot drift apart
-# on which step they are talking about.
-TYPECHECK_STEP = "make typecheck"
+# A gate step as the workflow spells it, used as the step the malformed
+# workflows below carry.
+GATE_STEP = "make lint"
 
 # A workflow whose `if:` expression does not close its braces. PyYAML reads the
 # value as an ordinary string, which is exactly why the runner's own reader is
@@ -64,7 +63,7 @@ BROKEN_EXPRESSION = (
     "  build:\n"
     "    runs-on: ubuntu-latest\n"
     "    steps:\n"
-    f"      - run: {TYPECHECK_STEP}\n"
+    f"      - run: {GATE_STEP}\n"
     "        if: ${{ github.event_name == }}\n"
 )
 
@@ -76,7 +75,7 @@ UNKNOWN_PROPERTY = (
     "  build:\n"
     "    runs-on: ubuntu-latest\n"
     "    setps:\n"
-    f"      - run: {TYPECHECK_STEP}\n"
+    f"      - run: {GATE_STEP}\n"
 )
 
 
@@ -219,7 +218,7 @@ def test_act_accepts_each_workflow(path: Path) -> None:
 
 
 @needs_act
-def test_act_still_lists_the_typecheck_gate() -> None:
+def test_act_still_lists_the_build_job() -> None:
     """`act` resolves the continuous-integration job, not merely the file.
 
     A workflow can parse and still yield no job if its `jobs` key were
