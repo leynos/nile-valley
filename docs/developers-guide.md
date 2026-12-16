@@ -591,6 +591,24 @@ toolchain that served only those two source builds is gone with them. When a
 job starts running the OpenTofu module Go suites, reinstate `actions/setup-go`
 with an exact version and let its own cache own the Go module and build trees.
 
+### Local tools for the documentation gates
+
+`make nixie` validates Mermaid diagrams with `nixie --renderer merman`. It needs
+`nixie` 1.1.0 and `merman-cli` 0.7.0 on `PATH`, matching the `NIXIE_VERSION`
+and `MERMAN_VERSION` pins in `ci.yml`, and it needs no browser. Without
+`merman-cli` the target fails rather than falling back to a browser renderer.
+Install both locally with:
+
+```bash
+uv tool install nixie-cli==1.1.0
+cargo binstall merman-cli@0.7.0
+```
+
+`make markdownlint` runs `markdownlint-cli2` from `PATH`, or through `bun x`
+when it is absent, so install either a standalone `markdownlint-cli2` or Bun.
+CI lints Markdown with the pinned `markdownlint-cli2` action and installs no
+Bun.
+
 ### Cache ownership
 
 Each mutable path has exactly one owner and one explainable key. Every key

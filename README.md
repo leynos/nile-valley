@@ -23,6 +23,11 @@ chart.
 The test suite relies on `uv` for isolated Python runs. Ensure `uv` is
 available in the PATH before running `make test`.
 
+Diagram validation (`make nixie`) needs `nixie` and `merman-cli` on the PATH
+and no browser: run `uv tool install nixie-cli==1.1.0` and
+`cargo binstall merman-cli@0.7.0`. See the developers' guide for the Markdown
+lint prerequisites.
+
 ## OpenTofu provider lockfile
 
 OpenTofu pins provider versions in `.terraform.lock.hcl`. Commit this file so
