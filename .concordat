@@ -1,3 +1,9 @@
 %YAML 1.2
 ---
 enrolled: true
+language:
+  primary: hcl
+  others:
+  - python
+  - go
+  - rego
