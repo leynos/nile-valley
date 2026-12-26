@@ -36,6 +36,10 @@ class DuplicateKeyError(yaml.constructor.ConstructorError):
     """A mapping declared the same key twice."""
 
 
+class NotAMappingError(yaml.YAMLError):
+    """A workflow must declare a mapping at its root."""
+
+
 class WorkflowReadError(OSError):
     """A workflow directory or file could not be read or parsed.
 
@@ -84,11 +88,12 @@ def load_workflow(text: str) -> Document:
     Returns
     -------
     Document
-        The parsed document, or an empty mapping when the source holds no
-        mapping at all.
+        The parsed workflow mapping.
 
     Raises
     ------
+    NotAMappingError
+        When the root is not a mapping.
     DuplicateKeyError
         When any mapping in the document declares a key twice.
 
@@ -98,7 +103,9 @@ def load_workflow(text: str) -> Document:
     {True: 'push', 'jobs': {}}
     """
     document = yaml.load(text, Loader=StrictLoader)
-    return document if isinstance(document, dict) else {}
+    if not isinstance(document, dict):
+        raise NotAMappingError("expected a workflow mapping at the root")
+    return document
 
 
 def read_workflows(directory: Path) -> dict[str, Document]:
@@ -114,14 +121,13 @@ def read_workflows(directory: Path) -> dict[str, Document]:
     dict[str, Document]
         Each regular ``.yml`` or ``.yaml`` file's parsed document, keyed by
         file name and inserted in file-name order; the extension is matched
-        case-insensitively, and a document that is not a mapping reads as
-        an empty one.
+        case-insensitively.
 
     Raises
     ------
     WorkflowReadError
         When the directory cannot be listed, or a workflow cannot be read,
-        is not UTF-8, is not YAML, or declares a mapping key twice. The
+        is not UTF-8, has no root mapping, is not YAML, or declares a mapping key twice. The
         message names the path.
     """
     try:
