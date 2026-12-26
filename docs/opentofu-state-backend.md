@@ -114,3 +114,9 @@ To migrate state between backends:
 
 State files may contain sensitive outputs (e.g., kubeconfig). Ensure the bucket
 is not publicly accessible and access keys are rotated regularly.
+
+The infrastructure root defaults to `expose_kubeconfig = false`. Flux uses
+`flux_kubeconfig_path` independently. Opting in exposes credentials through the
+sensitive output and the provisioning job environment. Provider state and old
+object versions can still hold credentials even with output disabled. Restrict
+bucket access and rotate previously exposed credentials.
