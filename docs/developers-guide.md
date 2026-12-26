@@ -10,7 +10,7 @@ Run `make spelling` to enforce en-GB-oxendict spelling in maintained Markdown
 prose. The single gate command is
 [typos-config-builder](https://github.com/leynos/typos-config-builder), pinned
 by `TYPOS_CONFIG_BUILDER_VERSION` in the `Makefile`. It regenerates
-`typos.toml` from the live shared dictionary and the repository overlay on
+`typos.toml` from the pinned shared dictionary and the repository overlay on
 every run, runs the pinned Typos binary over the tracked Markdown, and enforces
 the shared prohibited-phrase policy.
 
