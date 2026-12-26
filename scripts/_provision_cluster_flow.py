@@ -40,13 +40,14 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from scripts._infra_k8s import (
     InfraK8sError,
     SpacesBackendConfig,
     append_github_env,
     mask_secret,
-    tofu_apply,
+    tofu_apply_saved,
     tofu_init,
     tofu_output,
     tofu_plan,
@@ -88,9 +89,20 @@ def provision_cluster(
     >>> tfvars = build_tfvars(inputs)
     >>> provision_cluster(inputs, backend, tfvars)
     """
-    work_dir = inputs.runner_temp / "provision-cluster"
-    work_dir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=inputs.runner_temp) as directory:
+        return _run_in_private_directory(
+            inputs, backend_config, tfvars, Path(directory)
+        )
 
+
+def _run_in_private_directory(
+    inputs: ProvisionInputs,
+    backend_config: SpacesBackendConfig,
+    tfvars: dict[str, object],
+    work_dir: Path,
+) -> tuple[bool, dict[str, object]]:
+    """Keep the plan and input file private until the final state read."""
+    plan = work_dir / "tfplan.binary"
     # Write tfvars to temp file
     var_file = work_dir / "cluster.tfvars.json"
     write_tfvars(var_file, tfvars)
@@ -105,7 +117,9 @@ def provision_cluster(
 
     # Run plan
     print("\n--- Running tofu plan ---")
-    plan_result = tofu_plan(CLUSTER_MODULE_PATH, var_file, backend=backend_config)
+    plan_result = tofu_plan(
+        CLUSTER_MODULE_PATH, var_file, backend=backend_config, plan=plan
+    )
     if not plan_result.success:
         print(f"error: tofu plan failed: {plan_result.stderr}", file=sys.stderr)
         return False, {}
@@ -119,9 +133,7 @@ def provision_cluster(
 
     # Run apply
     print("\n--- Running tofu apply ---")
-    apply_result = tofu_apply(
-        CLUSTER_MODULE_PATH, var_file, backend=backend_config, auto_approve=True
-    )
+    apply_result = tofu_apply_saved(CLUSTER_MODULE_PATH, backend=backend_config, plan=plan)
     if not apply_result.success:
         print(f"error: tofu apply failed: {apply_result.stderr}", file=sys.stderr)
         return False, {}

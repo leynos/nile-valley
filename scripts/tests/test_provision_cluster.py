@@ -117,7 +117,7 @@ def test_provision_cluster_dry_run_skips_apply(
 
     monkeypatch.setattr("scripts._provision_cluster_flow.tofu_init", fake_init)
     monkeypatch.setattr("scripts._provision_cluster_flow.tofu_plan", fake_plan)
-    monkeypatch.setattr("scripts._provision_cluster_flow.tofu_apply", fake_apply)
+    monkeypatch.setattr("scripts._provision_cluster_flow.tofu_apply_saved", fake_apply)
 
     success, outputs = provision_cluster(inputs, backend, tfvars)
     assert success is True, "Expected dry-run provision to succeed"
@@ -153,7 +153,7 @@ def test_provision_cluster_apply_success(
         ),
     )
     monkeypatch.setattr(
-        "scripts._provision_cluster_flow.tofu_apply",
+        "scripts._provision_cluster_flow.tofu_apply_saved",
         lambda *_args, **_kwargs: TofuResult(
             success=True,
             stdout="",
@@ -207,17 +207,44 @@ def test_every_state_command_uses_the_selected_backend(tmp_path: Path) -> None:
     backend = build_backend_config(inputs)
     with patch("scripts._infra_k8s_tofu.subprocess.run") as run:
         run.return_value.returncode = 0
-        run.return_value.stdout = "{}"
+        run.return_value.stdout = '{"resource_changes": []}'
         assert provision_cluster(inputs, backend, build_tfvars(inputs))[0]
 
     assert [call.args[0][1] for call in run.call_args_list] == [
         "init",
         "plan",
+        "show",
         "apply",
         "output",
     ]
     assert "-backend-config=bucket=custom" in run.call_args_list[0].args[0]
+    _, planned, reviewed, applied, _ = run.call_args_list
+    plan = next(arg[5:] for arg in planned.args[0] if arg.startswith("-out="))
+    assert reviewed.args[0] == ["tofu", "show", "-json", plan]
+    assert applied.args[0] == ["tofu", "apply", "-input=false", plan]
+    assert not Path(plan).parent.exists()
     for call in run.call_args_list:
         env = call.kwargs["env"]
         assert env["AWS_ACCESS_KEY_ID"] == "access"
         assert env["AWS_SECRET_ACCESS_KEY"] == "secret"
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        "invalid",
+        "{}",
+        '{"resource_changes":[{"change":{"actions":["delete","create"]}}]}',
+    ],
+)
+def test_refused_plan_is_removed_without_apply(tmp_path: Path, document: str) -> None:
+    """An unreadable plan or replacement cannot enter the apply path."""
+    from unittest.mock import patch
+
+    inputs = _make_inputs(tmp_path, dry_run=False)
+    with patch("scripts._infra_k8s_tofu.subprocess.run") as run:
+        run.return_value.returncode = 0
+        run.return_value.stdout = document
+        assert not provision_cluster(inputs, build_backend_config(inputs), {})[0]
+    assert [call.args[0][1] for call in run.call_args_list] == ["init", "plan", "show"]
+    assert not Path(run.call_args.args[0][-1]).parent.exists()

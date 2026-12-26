@@ -114,3 +114,9 @@ To migrate state between backends:
 
 State files may contain sensitive outputs (e.g., kubeconfig). Ensure the bucket
 is not publicly accessible and access keys are rotated regularly.
+
+Provisioning saves a binary plan in a private runner directory. Before applying
+that file, the action inspects its JSON in memory and refuses deletions,
+replacements and unknown actions. Review destructive changes separately. Dry
+runs stop after planning. The action removes the directory on return, including
+after a failed command.
