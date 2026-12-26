@@ -78,33 +78,31 @@ func renderVars(t *testing.T) map[string]interface{} {
 func renderVarsWithBackup(t *testing.T) map[string]interface{} {
 	t.Helper()
 	return map[string]interface{}{
-		"cluster_name":                "test-pg-cluster",
-		"instances":                   3,
-		"storage_size":                "10Gi",
-		"database_name":               "testdb",
-		"database_owner":              "testuser",
-		"postgis_enabled":             true,
-		"backup_enabled":              true,
-		"backup_destination_path":     "s3://test-bucket/backups/",
-		"backup_endpoint_url":         "https://nyc3.digitaloceanspaces.com",
-		"backup_s3_access_key_id":     "TESTKEY123",
-		"backup_s3_secret_access_key": "testsecret456",
+		"cluster_name":            "test-pg-cluster",
+		"instances":               3,
+		"storage_size":            "10Gi",
+		"database_name":           "testdb",
+		"database_owner":          "testuser",
+		"postgis_enabled":         true,
+		"backup_enabled":          true,
+		"backup_destination_path": "s3://test-bucket/backups/",
+		"backup_endpoint_url":     "https://nyc3.digitaloceanspaces.com",
 	}
 }
 
 func renderVarsWithESO(t *testing.T) map[string]interface{} {
 	t.Helper()
 	return map[string]interface{}{
-		"cluster_name":                    "test-pg-cluster",
-		"instances":                       3,
-		"storage_size":                    "10Gi",
-		"database_name":                   "testdb",
-		"database_owner":                  "testuser",
-		"postgis_enabled":                 true,
-		"eso_enabled":                     true,
-		"eso_cluster_secret_store_name":   "vault-backend",
+		"cluster_name":                     "test-pg-cluster",
+		"instances":                        3,
+		"storage_size":                     "10Gi",
+		"database_name":                    "testdb",
+		"database_owner":                   "testuser",
+		"postgis_enabled":                  true,
+		"eso_enabled":                      true,
+		"eso_cluster_secret_store_name":    "vault-backend",
 		"superuser_credentials_vault_path": "secret/data/cnpg/superuser",
-		"app_credentials_vault_path":      "secret/data/cnpg/app",
+		"app_credentials_vault_path":       "secret/data/cnpg/app",
 	}
 }
 

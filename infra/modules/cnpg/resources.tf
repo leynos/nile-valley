@@ -164,7 +164,7 @@ check "backup_requires_endpoint" {
 check "backup_credentials_source" {
   assert {
     condition = (
-      !var.backup_enabled ||
+      !var.backup_enabled || local.is_render_mode ||
       (length(trimspace(var.backup_s3_access_key_id)) > 0 && length(trimspace(var.backup_s3_secret_access_key)) > 0) ||
       (var.eso_enabled && length(trimspace(var.backup_credentials_vault_path)) > 0)
     )

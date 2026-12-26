@@ -303,3 +303,12 @@ When `mode = "apply"`, the module creates:
 See
 [docs/execplans/infra-phase-2-cloud-native-pg-module.md](../../../docs/execplans/infra-phase-2-cloud-native-pg-module.md)
 for detailed design decisions and rationale.
+
+### Backup credentials in GitOps
+
+Render mode rejects either inline S3 field, even when backups are disabled.
+Create the Secret in the database namespace before enabling backups, with keys
+`ACCESS_KEY_ID` and `SECRET_ACCESS_KEY`. Set `cnpg_backup_secret_name` in
+`platform_render` or `backup_s3_credentials_secret_name` in the CNPG module.
+The CNPG module can also render an ExternalSecret using a Vault path. Rotate
+any credentials previously committed to Git.

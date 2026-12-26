@@ -171,26 +171,6 @@ locals {
     }
   } : null
 
-  # S3 credentials Secret (when backup is enabled and inline credentials provided)
-  s3_credentials_secret_manifest = (
-    local.backup_enabled &&
-    length(trimspace(var.backup_s3_access_key_id)) > 0 &&
-    length(trimspace(var.backup_s3_secret_access_key)) > 0
-    ) ? {
-    apiVersion = "v1"
-    kind       = "Secret"
-    metadata = {
-      name      = local.backup_s3_credentials_secret_name
-      namespace = local.cluster_namespace
-      labels    = local.cluster_labels
-    }
-    type = "Opaque"
-    stringData = {
-      ACCESS_KEY_ID     = var.backup_s3_access_key_id
-      SECRET_ACCESS_KEY = var.backup_s3_secret_access_key
-    }
-  } : null
-
   # PodDisruptionBudget for cluster
   pdb_manifest = local.pdb_enabled ? {
     apiVersion = "policy/v1"
@@ -342,7 +322,6 @@ locals {
     ["nile-valley-pg-cluster.yaml"],
     local.pdb_enabled ? ["pdb-cnpg-cluster.yaml"] : [],
     local.backup_enabled && local.scheduled_backup_manifest != null ? ["scheduled-backup.yaml"] : [],
-    local.s3_credentials_secret_manifest != null ? ["s3-credentials-secret.yaml"] : [],
     local.superuser_external_secret_manifest != null ? ["external-secret-superuser.yaml"] : [],
     local.app_external_secret_manifest != null ? ["external-secret-app.yaml"] : [],
     local.backup_external_secret_manifest != null ? ["external-secret-backup.yaml"] : []
@@ -392,12 +371,6 @@ locals {
       "platform/databases/scheduled-backup.yaml" = format(
         "%s\n",
         yamlencode(local.scheduled_backup_manifest)
-      )
-    } : {},
-    local.s3_credentials_secret_manifest != null ? {
-      "platform/databases/s3-credentials-secret.yaml" = format(
-        "%s\n",
-        yamlencode(local.s3_credentials_secret_manifest)
       )
     } : {},
     local.superuser_external_secret_manifest != null ? {
