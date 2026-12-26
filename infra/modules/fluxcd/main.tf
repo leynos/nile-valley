@@ -49,7 +49,7 @@ resource "helm_release" "flux" {
   depends_on = [kubernetes_namespace_v1.flux]
 }
 
-resource "kubernetes_manifest_v1" "git_repository" {
+resource "kubernetes_manifest" "git_repository" {
   manifest = {
     apiVersion = "source.toolkit.fluxcd.io/v1"
     kind       = "GitRepository"
@@ -75,7 +75,7 @@ resource "kubernetes_manifest_v1" "git_repository" {
   depends_on = [helm_release.flux]
 }
 
-resource "kubernetes_manifest_v1" "kustomization" {
+resource "kubernetes_manifest" "kustomization" {
   manifest = {
     apiVersion = "kustomize.toolkit.fluxcd.io/v1"
     kind       = "Kustomization"
@@ -99,5 +99,5 @@ resource "kubernetes_manifest_v1" "kustomization" {
     }
   }
 
-  depends_on = [kubernetes_manifest_v1.git_repository]
+  depends_on = [kubernetes_manifest.git_repository]
 }

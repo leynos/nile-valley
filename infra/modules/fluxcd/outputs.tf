@@ -1,6 +1,6 @@
 output "namespace" {
   description = "Namespace where Flux components are installed"
-  value       = kubernetes_namespace.flux.metadata[0].name
+  value       = kubernetes_namespace_v1.flux.metadata[0].name
 }
 
 output "git_repository_name" {

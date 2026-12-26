@@ -78,7 +78,7 @@ provider "kubernetes" {
 provider "helm" {
   alias = "flux"
 
-  kubernetes {
+  kubernetes = {
     config_path = local.flux_using_kubeconfig ? local.flux_config.kubeconfig_path : null
   }
 }
