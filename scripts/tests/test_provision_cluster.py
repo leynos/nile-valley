@@ -65,6 +65,7 @@ def test_build_tfvars_includes_node_pools(tmp_path: Path) -> None:
     """tfvars carry the cluster name and the node pools as a list."""
     inputs = _make_inputs(tmp_path)
     tfvars = build_tfvars(inputs)
+    assert "environment" not in tfvars
     assert (
         tfvars["cluster_name"] == "preview-1"
     ), "Expected cluster_name to be written to tfvars"
@@ -98,6 +99,7 @@ def test_provision_cluster_dry_run_skips_apply(
     inputs = _make_inputs(tmp_path, dry_run=True)
     backend = build_backend_config(inputs)
     tfvars = build_tfvars(inputs)
+    assert "environment" not in tfvars
     calls: list[str] = []
 
     def fake_init(*_args: object, **_kwargs: object) -> TofuResult:
@@ -133,6 +135,7 @@ def test_provision_cluster_apply_success(
     inputs = _make_inputs(tmp_path, dry_run=False)
     backend = build_backend_config(inputs)
     tfvars = build_tfvars(inputs)
+    assert "environment" not in tfvars
 
     monkeypatch.setattr(
         "scripts._provision_cluster_flow.tofu_init",

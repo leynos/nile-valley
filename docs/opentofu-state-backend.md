@@ -67,6 +67,10 @@ Spaces credentials are stored in HashiCorp Vault and retrieved by the
 Never commit Spaces credentials to version control. The action retrieves them
 from Vault using the AppRole authentication method.
 
+The action uses `environment` for reporting only. Cluster names must be unique
+across environments sharing a bucket. Changing the environment does not move
+state or create another cluster.
+
 ## State Locking
 
 DigitalOcean Spaces does not natively support DynamoDB-style state locking. To
