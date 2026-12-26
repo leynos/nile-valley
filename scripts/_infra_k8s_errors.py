@@ -6,6 +6,9 @@ helpers so callers can catch a single base error when appropriate.
 Examples
 --------
 >>> raise TofuCommandError("tofu output failed")
+Traceback (most recent call last):
+    ...
+scripts._infra_k8s_errors.TofuCommandError: tofu output failed
 """
 
 from __future__ import annotations
@@ -22,6 +25,9 @@ class InfraK8sError(Exception):
     Examples
     --------
     >>> raise InfraK8sError("unexpected infra failure")
+    Traceback (most recent call last):
+        ...
+    scripts._infra_k8s_errors.InfraK8sError: unexpected infra failure
     """
 
 
@@ -36,4 +42,7 @@ class TofuCommandError(InfraK8sError):
     Examples
     --------
     >>> raise TofuCommandError("tofu apply failed: exit status 1")
+    Traceback (most recent call last):
+        ...
+    scripts._infra_k8s_errors.TofuCommandError: tofu apply failed: exit status 1
     """

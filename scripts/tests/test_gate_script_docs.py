@@ -11,8 +11,7 @@ their examples do not run at all, as the walk's exclusion and the
 `--doctest-modules` note below both record.
 
 This module holds the questions about coverage: that the walk finds what
-is on disk, that it leaves the suite to pytest, that the exemption list
-still describes the repository, and that every module it does not name
+is on disk, that it leaves the suite to pytest, and that every discovered module
 has examples that hold. Where those examples are allowed to write
 is :mod:`scripts.tests.test_gate_script_docs_host_writes`, and the
 proof that the write rules bite is
@@ -24,15 +23,12 @@ from __future__ import annotations
 import pytest
 
 from scripts.tests.gate_script_docs_support import (
-    CHECKED_MODULES,
     GATE_MODULES,
-    KNOWN_STALE_EXAMPLES,
     NOT_OURS_TO_IMPORT,
     PACKAGE_ROOT,
     REPOSITORY_ROOT,
     SUITE_SUPPORT_MODULES,
     SUPPORT_SUFFIX,
-    Verdict,
     run_examples,
 )
 
@@ -56,35 +52,6 @@ def test_the_discovered_set_is_exactly_the_eligible_files() -> None:
         f"discovery disagrees with the files on disk: "
         f"missing {sorted(expected - set(GATE_MODULES))}, "
         f"unexpected {sorted(set(GATE_MODULES) - expected)}"
-    )
-
-
-def test_every_exemption_names_a_discovered_module() -> None:
-    """The exemption list is a subset of what the walk found.
-
-    Stated over the whole list as well as per entry, because a
-    parametrised test reports one failure per name and this reports the
-    shape: an exemption naming something outside the walk is a list
-    that has stopped describing the repository.
-    """
-    strays = sorted(set(KNOWN_STALE_EXAMPLES) - set(GATE_MODULES))
-
-    assert not strays, f"exempted but not discovered: {strays}"
-
-
-def test_something_is_actually_checked() -> None:
-    """The checked set is not empty.
-
-    Every module could in principle be exempted, at which point the
-    gate would pass by having nothing to do. That is the failure this
-    whole file is meant to prevent, so it is asserted rather than
-    assumed.
-    """
-    assert CHECKED_MODULES, "every discovered module is exempted; the gate is inert"
-    exempted = len(KNOWN_STALE_EXAMPLES)
-    assert len(CHECKED_MODULES) > exempted, (
-        f"{exempted} exempted against {len(CHECKED_MODULES)} checked; "
-        "the exemption lists have taken over"
     )
 
 
@@ -123,47 +90,12 @@ def test_the_walk_still_reaches_the_scripts_themselves() -> None:
     assert "scripts.lint_actions" in GATE_MODULES, GATE_MODULES
 
 
-@pytest.mark.parametrize("module_name", CHECKED_MODULES, ids=str)
+@pytest.mark.parametrize("module_name", GATE_MODULES, ids=str)
 def test_documented_examples_hold(module_name: str) -> None:
     """Every doctest in the module runs and matches its stated output."""
     outcome = run_examples(module_name)
 
     assert outcome.held, f"{module_name}: {outcome.verdict} - {outcome.detail}"
-
-
-@pytest.mark.parametrize("module_name", sorted(KNOWN_STALE_EXAMPLES), ids=str)
-def test_a_listed_module_is_still_stale(module_name: str) -> None:
-    """A module on the known-stale list must still have stale examples.
-
-    This is what stops the list outliving the problem. Without it a
-    repaired module keeps its exemption, and the next module to break
-    could simply be added beside it. Failing here is good news: remove
-    the entry.
-
-    Presence is checked before the reason, and separately, because a
-    module that has been deleted or renamed fails to import, an import
-    failure is a reason, and a reason is what this test is looking for.
-    An exemption for a module that no longer exists would therefore
-    satisfy the shrink-only rule forever, which is the one way the list
-    can outlive the problem without anyone noticing.
-    """
-    assert module_name in GATE_MODULES, (
-        f"{module_name} is exempted but no longer discovered. Remove it from "
-        "KNOWN_STALE_EXAMPLES: an exemption for a module that is gone can "
-        "never be retired by repairing it."
-    )
-
-    outcome = run_examples(module_name)
-
-    assert outcome.verdict is not Verdict.NOT_IMPORTABLE, (
-        f"{module_name} is exempted for stale examples but does not import at "
-        f"all: {outcome.detail}. That is a different fault and this list is "
-        "not where it belongs."
-    )
-    assert outcome.verdict is Verdict.STALE, (
-        f"{module_name} now passes its own examples ({outcome.detail}). Remove "
-        "it from KNOWN_STALE_EXAMPLES; the list is allowed to shrink only."
-    )
 
 
 def test_the_suite_has_support_modules_to_check() -> None:

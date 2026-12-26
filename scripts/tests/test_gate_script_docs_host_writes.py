@@ -23,7 +23,6 @@ from scripts.tests.gate_script_docs_path_support import (
 )
 from scripts.tests.gate_script_docs_support import (
     EXECUTED_MODULES,
-    KNOWN_STALE_EXAMPLES,
     REPOSITORY_ROOT,
     in_a_scratch_directory,
     run_examples,
@@ -93,9 +92,7 @@ def test_running_every_example_creates_nothing_on_the_host() -> None:
     assert watched, "no example names an absolute path; this now asserts nothing"
     before = {path: signature_of(path) for path in watched}
 
-    # Every executed module, the exempted ones included: an exemption
-    # says the examples do not hold, not that they do not run, and
-    # `doctest` carries on past a failure, so their writes land anyway.
+    # A failure can occur after a write, so inspect every executed module.
     for module_name in EXECUTED_MODULES:
         run_examples(module_name)
 
@@ -172,7 +169,7 @@ def test_running_the_examples_leaves_the_working_directory_alone() -> None:
     """
     before = Path.cwd()
 
-    for module_name in sorted(KNOWN_STALE_EXAMPLES)[:3]:
+    for module_name in sorted(EXECUTED_MODULES)[:3]:
         run_examples(module_name)
 
     assert Path.cwd() == before, f"the gate left the process in {Path.cwd()}"
@@ -208,14 +205,7 @@ def test_running_the_examples_leaves_the_environment_alone() -> None:
     `SPACES_ACCESS_KEY`, a variable with a secret's name, and running
     this gate left it in the process for every test that followed.
 
-    The example is stale, which is not the protection it sounds like.
-    `doctest` executes each example up to the point it fails and carries
-    on to the next, so a broken example's effects land anyway.
-
-    Driven through the named module rather than a purpose-built one,
-    because the point is that a real entry of the exemption list does
-    this, and the whole reason the gate runs those modules is that they
-    are the careless ones.
+    Exercise the real publisher so its masking example remains isolated.
 
     Asserted as equality of the whole mapping rather than as the
     variable's absence afterwards. A developer or a runner that already

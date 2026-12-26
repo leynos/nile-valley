@@ -38,7 +38,7 @@ class RawInputs:
     Examples
     --------
     >>> workspace = Path("workspace")
-    >>> RawInputs(
+    >>> inputs = RawInputs(
     ...     cluster_name="preview-1",
     ...     environment="preview",
     ...     region="nyc1",
@@ -66,6 +66,8 @@ class RawInputs:
     ...     runner_temp=workspace,
     ...     github_env=workspace / "github-env",
     ... )
+    >>> inputs.cluster_name
+    'preview-1'
     """
 
     cluster_name: str | None = None
@@ -132,7 +134,7 @@ class ResolvedInputs:
     Examples
     --------
     >>> workspace = Path("workspace")
-    >>> ResolvedInputs(
+    >>> inputs = ResolvedInputs(
     ...     cluster_name="preview-1",
     ...     environment="preview",
     ...     region="nyc1",
@@ -160,6 +162,8 @@ class ResolvedInputs:
     ...     runner_temp=workspace,
     ...     github_env=workspace / "github-env",
     ... )
+    >>> inputs.cluster_name
+    'preview-1'
     """
 
     cluster_name: str

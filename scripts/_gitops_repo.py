@@ -20,8 +20,12 @@ Examples
 ...     github_env=workspace / "env",
 ...     dry_run=True,
 ... )
->>> with git_auth_env(inputs.gitops_token, workspace) as env:
+>>> from unittest.mock import patch
+>>> with patch("scripts._gitops_repo.subprocess.run") as run, git_auth_env(inputs.gitops_token, workspace) as env:
+...     run.return_value.returncode = 0
 ...     clone_repository(inputs, workspace / "clone", env)
+::add-mask::token
+Cloning leynos/nile-valley-infra@main...
 """
 
 from __future__ import annotations

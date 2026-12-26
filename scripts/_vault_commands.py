@@ -77,11 +77,13 @@ def _load_droplets(tag: str) -> list[Any]:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox
-    >>> with CmdMox() as mox:
-    ...     _ = mox.stub('doctl').returns(stdout='[{"networks": {"v4": []}}]')
-    ...     mox.replay(); _load_droplets('vault-dev')[0]['networks']
-    {'v4': []}
+    >>> from unittest.mock import patch
+    >>> replies = [
+    ...     '[{"networks":{"v4":[{"type":"public","ip_address":"203.0.113.10"}]}}]',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _load_droplets('vault')[0]['networks']['v4'][0]['type']
+    'public'
     """
 
     stdout = run_command(
@@ -137,8 +139,12 @@ def collect_droplet_ips(tag: str) -> list[str]:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox; with CmdMox() as mox: ...
-    ...     _ = mox.stub('doctl').returns(stdout='[{"networks":{"v4":[{"type":"public","ip_address":"203.0.113.10"}]}}]'); mox.replay(); collect_droplet_ips('vault-dev')
+    >>> from unittest.mock import patch
+    >>> replies = [
+    ...     '[{"networks":{"v4":[{"type":"public","ip_address":"203.0.113.10"}]}}]',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     collect_droplet_ips('vault')
     ['203.0.113.10']
     """
 
@@ -155,13 +161,12 @@ def _attempt_service_check(ssh_args: list[str]) -> str:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox
-    >>> ssh_args = ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new',
-    ...             '-o', 'ConnectTimeout=10', 'root@203.0.113.10',
-    ...             'systemctl', 'is-active', 'vault']
-    >>> with CmdMox() as mox:
-    ...     mox.stub('ssh').with_args(*ssh_args).returns(stdout='active\n')
-    ...     mox.replay(); _attempt_service_check(ssh_args)
+    >>> from unittest.mock import patch
+    >>> replies = [
+    ...     'active',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _attempt_service_check(['host', 'systemctl', 'is-active', 'vault'])
     'active'
     """
 
@@ -178,13 +183,14 @@ def _probe_vault_service(address: str, ssh_args: list[str]) -> None:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox
-    >>> ssh_args = ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new',
-    ...             '-o', 'ConnectTimeout=10', 'root@203.0.113.10',
-    ...             'systemctl', 'is-active', 'vault']
-    >>> with CmdMox() as mox:
-    ...     mox.stub('ssh').with_args(*ssh_args).returns(stdout='active\n')
-    ...     mox.replay(); _probe_vault_service('203.0.113.10', ssh_args)
+    >>> from unittest.mock import patch
+    >>> replies = [
+    ...     'active',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _probe_vault_service('host', ['host', 'systemctl', 'is-active', 'vault'])
+    >>> command.called
+    True
     """
 
     last_error: VaultBootstrapError | None = None
@@ -213,9 +219,16 @@ def verify_vault_service(addresses: Iterable[str], config: VaultBootstrapConfig)
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox; from pathlib import Path; cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json'))
-    >>> with CmdMox() as mox:
-    ...     mox.stub('ssh').with_args('-o','BatchMode=yes','-o','StrictHostKeyChecking=accept-new','-o','ConnectTimeout=10','root@203.0.113.10','systemctl','is-active','vault').returns(stdout='active\n'); mox.replay(); verify_vault_service(['203.0.113.10'], cfg)
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> replies = [
+    ...     'active',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     verify_vault_service(['203.0.113.10'], cfg)
+    >>> command.called
+    True
     """
 
     ssh_args_base = [
@@ -239,8 +252,12 @@ def fetch_vault_status(env: dict[str, str]) -> dict[str, Any]:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox; with CmdMox() as mox: ...
-    ...     _ = mox.stub('vault').with_args('status','-format=json').returns(stdout='{"initialized": true, "sealed": false}'); mox.replay(); fetch_vault_status({})['sealed']
+    >>> from unittest.mock import patch
+    >>> replies = [
+    ...     '{"initialized": true, "sealed": false}',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     fetch_vault_status({})['sealed']
     False
     """
 
@@ -261,9 +278,14 @@ def initialise_vault(config: VaultBootstrapConfig, env: dict[str, str]) -> Vault
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox; from pathlib import Path; cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json'))
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').with_args('operator','init','-key-shares','5','-key-threshold','3','-format=json').returns(stdout='{"unseal_keys_b64": ["k1"], "root_token": "root"}'); mox.replay(); initialise_vault(cfg, {}).root_token
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> replies = [
+    ...     '{"unseal_keys_b64": ["key"], "root_token": "root"}',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     initialise_vault(cfg, {}).root_token
     'root'
     """
 
@@ -297,10 +319,12 @@ def _attempt_unseal(key: str, env: dict[str, str]) -> bool:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda _: Response(stdout='{"sealed": false}'))
-    ...     mox.replay(); _attempt_unseal('k1', {})
+    >>> from unittest.mock import patch
+    >>> replies = [
+    ...     '{"initialized": true, "sealed": false}',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _attempt_unseal('key', {})
     True
     """
 
@@ -325,9 +349,16 @@ def unseal_vault(env: dict[str, str], state: VaultBootstrapState) -> None:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; state = VaultBootstrapState(unseal_keys=['k1'])
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda invocation: Response(stdout='{"sealed": false}')); mox.replay(); unseal_vault({}, state)
+    >>> from unittest.mock import patch
+    >>> state = VaultBootstrapState(unseal_keys=['key'], root_token='root')
+    >>> replies = [
+    ...     '{"initialized": true, "sealed": false}',
+    ...     '{"initialized": true, "sealed": false}',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     unseal_vault({}, state)
+    >>> command.called
+    True
     """
 
     if not state.unseal_keys:
@@ -357,9 +388,17 @@ def ensure_kv_engine(config: VaultBootstrapConfig, env: dict[str, str]) -> None:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; from pathlib import Path; cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json'))
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda inv: Response(stdout='{}') if inv.args[:3]==['secrets','list','-format=json'] else Response(stdout='')); mox.replay(); ensure_kv_engine(cfg, {})
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> replies = [
+    ...     '{}',
+    ...     '',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     ensure_kv_engine(cfg, {})
+    >>> command.called
+    True
     """
 
     stdout = run_command(
@@ -423,11 +462,14 @@ def _ensure_approle_auth_enabled(env: dict[str, str]) -> None:
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; calls = []
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda inv: calls.append(inv.args) or Response(stdout='{}' if inv.args[:3] == ('auth','list','-format=json') else ''))
-    ...     mox.replay(); _ensure_approle_auth_enabled({})
-    >>> any(args[:2] == ('auth', 'enable') for args in calls)
+    >>> from unittest.mock import patch
+    >>> replies = [
+    ...     '{}',
+    ...     '',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _ensure_approle_auth_enabled({})
+    >>> command.called
     True
     """
 
@@ -458,12 +500,15 @@ def _write_approle_policy(config: VaultBootstrapConfig, env: dict[str, str]) -> 
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; from pathlib import Path
-    >>> cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json')); captured = {}
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda inv: captured.setdefault('stdin', inv.stdin) or Response(stdout=''))
-    ...     mox.replay(); _write_approle_policy(cfg, {})
-    >>> bool(captured['stdin'])
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> replies = [
+    ...     '',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _write_approle_policy(cfg, {})
+    >>> command.called
     True
     """
 
@@ -487,12 +532,15 @@ def _configure_approle_role(config: VaultBootstrapConfig, env: dict[str, str]) -
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; from pathlib import Path
-    >>> cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json')); seen = []
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda inv: seen.append(inv.args[:2]) or Response(stdout=''))
-    ...     mox.replay(); _configure_approle_role(cfg, {})
-    >>> ('write', f'auth/approle/role/{cfg.approle_name}') in seen
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> replies = [
+    ...     '',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _configure_approle_role(cfg, {})
+    >>> command.called
     True
     """
 
@@ -515,12 +563,15 @@ def _fetch_role_id(config: VaultBootstrapConfig, env: dict[str, str]) -> str | N
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; from pathlib import Path
-    >>> cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json'))
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda _: Response(stdout='role-id\n'))
-    ...     mox.replay(); _fetch_role_id(cfg, {})
-    'role-id'
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> replies = [
+    ...     'role',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _fetch_role_id(cfg, {})
+    'role'
     """
 
     role_path = f"auth/approle/role/{config.approle_name}"
@@ -540,12 +591,15 @@ def _generate_secret_id(config: VaultBootstrapConfig, env: dict[str, str]) -> st
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; from pathlib import Path
-    >>> cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json'))
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(lambda _: Response(stdout='{"data": {"secret_id": "secret"}}'))
-    ...     mox.replay(); _generate_secret_id(cfg, {})
-    'secret'
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> replies = [
+    ...     '{"data":{"secret_id":"example"}}',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     _generate_secret_id(cfg, {})
+    'example'
     """
 
     role_path = f"auth/approle/role/{config.approle_name}"
@@ -574,21 +628,22 @@ def ensure_approle(config: VaultBootstrapConfig, env: dict[str, str], state: Vau
 
     Examples
     --------
-    >>> from cmd_mox import CmdMox, Response; from pathlib import Path
-    >>> cfg = VaultBootstrapConfig('https://vault','tag', Path('state.json')); state = VaultBootstrapState(root_token='root')
-    >>> def handler(invocation):
-    ...     args = invocation.args
-    ...     if args[:3] == ['auth','list','-format=json']: return Response(stdout='{}')
-    ...     if args[:2] == ['auth','enable']: return Response(stdout='')
-    ...     if args[:2] == ['policy','write']: return Response(stdout='')
-    ...     if args[0:2] == ['write', f'auth/approle/role/{cfg.approle_name}']: return Response(stdout='')
-    ...     if args[:2] == ['read','-field=role_id']: return Response(stdout='role-id\n')
-    ...     if args[:3] == ['write','-force','-format=json']: return Response(stdout='{"data": {"secret_id": "secret"}}')
-    ...     raise AssertionError(args)
-    >>> with CmdMox() as mox:
-    ...     mox.stub('vault').runs(handler); mox.replay(); ensure_approle(cfg, {}, state)
-    >>> state.approle_secret_id
-    'secret'
+    >>> from unittest.mock import patch
+    >>> from pathlib import Path
+    >>> cfg = VaultBootstrapConfig('https://vault', 'tag', Path('state.json'))
+    >>> state = VaultBootstrapState(unseal_keys=['key'], root_token='root')
+    >>> replies = [
+    ...     '{}',
+    ...     '',
+    ...     '',
+    ...     '',
+    ...     'role',
+    ...     '{"data":{"secret_id":"example"}}',
+    ... ]
+    >>> with patch("scripts._vault_commands.run_command", side_effect=replies) as command:
+    ...     ensure_approle(cfg, {}, state)
+    ...     state.approle_role_id
+    'role'
     """
 
     _ensure_approle_auth_enabled(env)

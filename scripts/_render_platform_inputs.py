@@ -13,6 +13,7 @@ Examples:
     ...     cluster_name="preview-1",
     ...     domain="example.test",
     ...     acme_email="ops@example.test",
+    ...     enable_vault_eso="false",
     ... )
     >>> inputs = resolve_render_inputs(raw)
     >>> build_render_tfvars(inputs)["cluster_name"]
@@ -258,6 +259,7 @@ def resolve_render_inputs(raw: RawRenderInputs) -> RenderInputs:
     ...         cluster_name="preview-1",
     ...         domain="example.test",
     ...         acme_email="ops@example.test",
+    ...         enable_vault_eso="false",
     ...     )
     ... )  # doctest: +ELLIPSIS
     RenderInputs(cluster_name='preview-1', domain='example.test', acme_email='ops@example.test', ...)

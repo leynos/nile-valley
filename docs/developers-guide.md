@@ -237,10 +237,10 @@ so the gate discovers every eligible module under `scripts` and runs the
 examples of every one it can import, as part of `make test`.
 
 The gate is five modules under `scripts/tests`, because no code file here may
-exceed 400 lines. `gate_script_docs_support.py` holds the walk, the exemption
-list and the execution boundary, and `gate_script_docs_path_support.py` holds
-the rules that read a source for the absolute paths its examples name. The
-questions are asked in `test_gate_script_docs.py` for coverage,
+exceed 400 lines. `gate_script_docs_support.py` holds the walk and the
+execution boundary, and `gate_script_docs_path_support.py` holds the rules that
+read a source for the absolute paths its examples name. The questions are asked
+in `test_gate_script_docs.py` for coverage,
 `test_gate_script_docs_host_writes.py` for what a run does to the filesystem,
 and `test_gate_script_docs_rules.py` for the proof that those rules bite.
 
@@ -306,24 +306,11 @@ as easily as add one. Repairing such an example is separate work, tracked in
 [#103](https://github.com/leynos/nile-valley/issues/103); containing it is the
 boundary's job.
 
-### The exemption list
+### Example coverage
 
-It shrinks and never grows by accident: a module not named in it is checked
-from the moment it exists.
-
-`KNOWN_STALE_EXAMPLES` holds modules whose examples did not hold when the walk
-replaced the hand list. `test_a_listed_module_is_still_stale` fails when a
-listed module starts passing, so a repair cannot leave its entry behind, and
-`test_every_exemption_names_a_discovered_module` fails when an entry names
-something the walk no longer finds, so a deleted module cannot keep one. The
-list is tracked in [#103](https://github.com/leynos/nile-valley/issues/103).
-
-An entry must be stale rather than merely unreadable, which is why the outcome
-of a run is one of three named verdicts and the stale-list test asserts `stale`
-specifically. Collapsing an import failure into "stale examples" is what let an
-exemption for a deleted module satisfy the shrink-only rule forever. The
-checked set is separately asserted to be larger than the exempted one, so the
-list cannot grow until the gate has nothing left to do.
+Every discovered script runs without a module exemption. Use a mock at the
+command boundary when documenting a command that would contact a remote service
+or depend on tools installed on the host.
 
 ## The roadmap heading grammar
 
