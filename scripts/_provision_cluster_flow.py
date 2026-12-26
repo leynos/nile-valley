@@ -100,18 +100,8 @@ def provision_cluster(
     print(f"  State key: {backend_config.state_key}")
     print(f"  Dry run: {inputs.dry_run}")
 
-    # Initialize with backend configuration
-    print("\n--- Running tofu init ---")
-    init_result = tofu_init(
-        CLUSTER_MODULE_PATH,
-        backend_config,
-        BACKEND_CONFIG_PATH,
-    )
-    if not init_result.success:
-        print(f"error: tofu init failed: {init_result.stderr}", file=sys.stderr)
+    if not _initialize_backend(backend_config):
         return False, {}
-
-    print(init_result.stdout)
 
     # Run plan
     print("\n--- Running tofu plan ---")
@@ -206,3 +196,19 @@ def export_cluster_outputs(
     if env_vars:
         append_github_env(inputs.github_env, env_vars)
         print(f"Exported {len(env_vars)} variables to GITHUB_ENV")
+
+
+def _initialize_backend(backend_config: SpacesBackendConfig) -> bool:
+    """Report initialization failures before attempting any state reads."""
+    print("\n--- Running tofu init ---")
+    init_result = tofu_init(
+        CLUSTER_MODULE_PATH,
+        backend_config,
+        BACKEND_CONFIG_PATH,
+    )
+    if not init_result.success:
+        print(f"error: tofu init failed: {init_result.stderr}", file=sys.stderr)
+        return False
+
+    print(init_result.stdout)
+    return True

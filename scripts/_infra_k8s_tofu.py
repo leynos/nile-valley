@@ -137,6 +137,11 @@ def _backend_env(config: SpacesBackendConfig | None) -> dict[str, str]:
     }
 
 
+def _variable_args(var_file: Path | None) -> list[str]:
+    """Build the optional variable argument shared by planning and applying."""
+    return [f"-var-file={var_file}"] if var_file else []
+
+
 def tofu_plan(
     cwd: Path,
     var_file: Path | None = None,
@@ -166,8 +171,7 @@ def tofu_plan(
     True
     """
     args = ["plan", "-input=false"]
-    if var_file:
-        args.append(f"-var-file={var_file}")
+    args.extend(_variable_args(var_file))
     return run_tofu(args, cwd, env=_backend_env(backend))
 
 
@@ -205,8 +209,7 @@ def tofu_apply(
     args = ["apply", "-input=false"]
     if auto_approve:
         args.append("-auto-approve")
-    if var_file:
-        args.append(f"-var-file={var_file}")
+    args.extend(_variable_args(var_file))
     return run_tofu(args, cwd, env=_backend_env(backend))
 
 
