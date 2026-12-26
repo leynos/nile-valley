@@ -144,3 +144,9 @@ has_zone_id_filter(args) if {
 	some arg in args
 	startswith(arg, "--zone-id-filter=")
 }
+
+deny contains msg if {
+	release := external_dns_release(input.resource_changes[_])
+	release.values.registry == "noop"
+	msg := "ExternalDNS requires an ownership registry"
+}
