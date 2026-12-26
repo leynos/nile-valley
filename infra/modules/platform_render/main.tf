@@ -120,19 +120,18 @@ module "cnpg" {
 
   mode = "render"
 
-  cluster_name    = var.cnpg_cluster_name
-  instances       = var.cnpg_instances
-  storage_size    = var.cnpg_storage_size
-  database_name   = var.cnpg_database_name
-  database_owner  = var.cnpg_database_owner
-  flux_namespace  = var.flux_namespace
+  cluster_name   = var.cnpg_cluster_name
+  instances      = var.cnpg_instances
+  storage_size   = var.cnpg_storage_size
+  database_name  = var.cnpg_database_name
+  database_owner = var.cnpg_database_owner
+  flux_namespace = var.flux_namespace
 
   # Backup configuration
-  backup_enabled              = var.cnpg_backup_enabled
-  backup_destination_path     = var.cnpg_backup_destination_path
-  backup_endpoint_url         = var.cnpg_backup_endpoint_url
-  backup_s3_access_key_id     = var.cnpg_backup_s3_access_key_id
-  backup_s3_secret_access_key = var.cnpg_backup_s3_secret_access_key
+  backup_enabled                    = var.cnpg_backup_enabled
+  backup_destination_path           = var.cnpg_backup_destination_path
+  backup_endpoint_url               = var.cnpg_backup_endpoint_url
+  backup_s3_credentials_secret_name = var.cnpg_backup_enabled ? var.cnpg_backup_secret_name : "cnpg-s3-credentials"
 
   # ESO integration
   eso_enabled                      = var.vault_eso_enabled
@@ -192,16 +191,19 @@ locals {
 }
 
 output "cnpg_backup_configuration_valid" {
+  precondition {
+    condition     = var.cnpg_backup_s3_access_key_id == "" && var.cnpg_backup_s3_secret_access_key == ""
+    error_message = "Inline backup credentials are forbidden. Set cnpg_backup_secret_name."
+  }
   description = "Validate CNPG backup inputs when backups are enabled."
   value       = true
   precondition {
     condition = !var.cnpg_backup_enabled || (
       length(trimspace(var.cnpg_backup_destination_path)) > 0 &&
       length(trimspace(var.cnpg_backup_endpoint_url)) > 0 &&
-      length(trimspace(var.cnpg_backup_s3_access_key_id)) > 0 &&
-      length(trimspace(var.cnpg_backup_s3_secret_access_key)) > 0
+      length(trimspace(var.cnpg_backup_secret_name)) > 0
     )
-    error_message = "CNPG backup configuration requires destination path, endpoint URL, and S3 credentials when cnpg_backup_enabled is true"
+    error_message = "CNPG backup configuration requires destination path, endpoint URL, and an existing Secret name when cnpg_backup_enabled is true"
   }
 }
 

@@ -99,7 +99,8 @@ func TestCNPGModuleRenderWithBackup(t *testing.T) {
 
 	// Check S3 credentials secret
 	_, ok = rendered["platform/databases/s3-credentials-secret.yaml"]
-	require.True(t, ok, "expected S3 credentials secret manifest")
+	require.False(t, ok, "GitOps must only reference the S3 Secret")
+	require.Contains(t, cluster, "cnpg-s3-credentials")
 
 	// Check scheduled backup
 	_, ok = rendered["platform/databases/scheduled-backup.yaml"]

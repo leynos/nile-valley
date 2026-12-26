@@ -104,6 +104,10 @@ output "sync_policy_contract" {
 }
 
 output "rendered_manifests" {
+  precondition {
+    condition     = !local.is_render_mode || (var.backup_s3_access_key_id == "" && var.backup_s3_secret_access_key == "")
+    error_message = "Render mode forbids inline S3 credentials. Use an existing Secret or Vault."
+  }
   description = "Rendered Flux-ready manifests keyed by GitOps path (only populated when mode=render)"
   value       = local.is_render_mode ? local.rendered_manifests : {}
   sensitive   = true
