@@ -72,9 +72,22 @@ from Vault using the AppRole authentication method.
 DigitalOcean Spaces does not natively support DynamoDB-style state locking. To
 prevent concurrent modifications:
 
-1. The action should run serially per cluster (enforced by GitHub Actions
-   concurrency groups).
-2. Future iterations may add a lock table using an external service.
+Every job invoking the provisioning action must use this job-level guard. The
+workflow contract checks direct callers. A single group serializes clusters
+conservatively, including jobs in different workflows.
+
+    concurrency:
+      group: nile-valley-state
+      cancel-in-progress: false
+
+GitHub concurrency is repository-scoped. Use one writer repository per bucket.
+Disable its writers and wait for active jobs to finish before a manual
+operation. The queue cannot lock an external process or another repository. A
+newer pending run can replace a pending run.
+
+Require encrypted storage, HTTPS, restricted access to all object versions and
+an audit of bucket permissions before provisioning. These controls rely on the
+storage provider. They do not provide client-side state encryption.
 
 ## Recovery Procedures
 
