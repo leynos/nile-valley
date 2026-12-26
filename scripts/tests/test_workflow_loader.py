@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from workflow_loader import (
     DuplicateKeyError,
+    NotAMappingError,
     WorkflowReadError,
     load_workflow,
     read_workflows,
@@ -39,10 +40,12 @@ def test_suffixes_match_case_insensitively_in_file_name_order(
 
 
 @pytest.mark.parametrize("text", ["just a scalar\n", "", "~\n", "- a\n- b\n"])
-def test_a_document_that_is_not_a_mapping_reads_as_empty(text: str) -> None:
-    """A scalar, empty, null or list document parses to an empty mapping."""
-    document = load_workflow(text)
-    assert document == {}, f"load_workflow({text!r}) returned {document!r}"
+def test_non_mapping_root_is_refused(tmp_path: Path, text: str) -> None:
+    """Discovery must identify the invalid file instead of skipping it."""
+    (tmp_path / "broken.yml").write_text(text, encoding="utf-8")
+    with pytest.raises(WorkflowReadError, match="broken.yml") as caught:
+        read_workflows(tmp_path)
+    assert isinstance(caught.value.__cause__, NotAMappingError)
 
 
 def test_a_nested_duplicate_key_is_refused() -> None:
