@@ -10,7 +10,7 @@ This script resolves action outputs from environment variables, writes them to
 
 Examples
 --------
->>> python scripts/publish_infra_k8s_outputs.py --github-output /tmp/output
+    python scripts/publish_infra_k8s_outputs.py --github-output output
 """
 
 from __future__ import annotations
@@ -100,14 +100,8 @@ def resolve_output_values(raw: RawOutputValues) -> OutputValues:
 
     Examples
     --------
-    >>> resolve_output_values(RawOutputValues())
-    OutputValues(
-        cluster_name=None,
-        cluster_id=None,
-        cluster_endpoint=None,
-        gitops_commit_sha=None,
-        rendered_manifest_count=None,
-    )
+    >>> resolve_output_values(RawOutputValues()).cluster_name is None
+    True
     """
     cluster_name = resolve_input(
         raw.cluster_name, InputResolution(env_key="CLUSTER_NAME")
@@ -199,9 +193,10 @@ def final_secret_masking() -> None:
 
     Examples
     --------
-    >>> os.environ["SPACES_ACCESS_KEY"] = "secret"
-    >>> final_secret_masking()
-    # Emits ::add-mask::secret
+    >>> from unittest.mock import patch
+    >>> with patch.dict(os.environ, {"SPACES_ACCESS_KEY": "secret"}, clear=True):
+    ...     final_secret_masking()
+    ::add-mask::secret
     """
     for key in SENSITIVE_KEYS:
         value = os.environ.get(key)

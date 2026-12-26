@@ -297,7 +297,9 @@ def _execute_version_command(dependency: Dependency) -> str | None:
 
     Examples
     --------
-    >>> _execute_version_command(REQUIRED_DEPENDENCIES[0]) is None
+    >>> from unittest.mock import patch
+    >>> with patch("subprocess.run", side_effect=FileNotFoundError):
+    ...     _execute_version_command(REQUIRED_DEPENDENCIES[0]) is None
     True
     """
 
@@ -341,7 +343,9 @@ def probe_version(dependency: Dependency) -> VersionProbeResult:
 
     Examples
     --------
-    >>> probe_version(REQUIRED_DEPENDENCIES[0]).raw_output is None
+    >>> from unittest.mock import patch
+    >>> with patch("subprocess.run", side_effect=FileNotFoundError):
+    ...     probe_version(REQUIRED_DEPENDENCIES[0]).raw_output is None
     True
     """
 
@@ -374,8 +378,11 @@ def validate_dependencies(
 
     Examples
     --------
-    >>> validate_dependencies(REQUIRED_DEPENDENCIES)
-    ([], [])
+    >>> from unittest.mock import patch
+    >>> with patch("shutil.which", return_value=None):
+    ...     missing, incompatible = validate_dependencies(REQUIRED_DEPENDENCIES)
+    >>> [tool.name for tool in missing], incompatible
+    (['tofu', 'conftest'], [])
     """
 
     missing = collect_missing(dependencies)
@@ -416,7 +423,7 @@ def format_failure_message(
 
     Examples
     --------
-    >>> format_failure_message([], [])
+    >>> format_failure_message([], []).splitlines()[0]
     'Required test dependencies failed validation.'
     """
 
@@ -561,7 +568,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     Examples
     --------
-    >>> main(["--emit-markdown"])
+    >>> from contextlib import redirect_stdout
+    >>> from io import StringIO
+    >>> with redirect_stdout(StringIO()):
+    ...     status = main(["--emit-markdown"])
+    >>> status
     0
     """
 

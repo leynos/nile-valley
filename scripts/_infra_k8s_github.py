@@ -41,6 +41,7 @@ def mask_secret(value: str, stream: Callable[[str], object] = print) -> None:
     Examples
     --------
     >>> mask_secret("token")
+    ::add-mask::token
     """
     if not value:
         return

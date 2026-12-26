@@ -50,8 +50,12 @@ def run_tofu(
 
     Examples
     --------
+    >>> from unittest.mock import patch
     >>> from pathlib import Path
-    >>> result = run_tofu(["version"], Path("."))
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '"nile-valley-dev"'
+    ...     result = run_tofu(["version"], Path("."))
     >>> result.success
     True
     >>> result.return_code
@@ -102,6 +106,7 @@ def tofu_init(
 
     Examples
     --------
+    >>> from unittest.mock import patch
     >>> from pathlib import Path
     >>> config = SpacesBackendConfig(
     ...     bucket="nile-valley-terraform-state",
@@ -111,7 +116,10 @@ def tofu_init(
     ...     secret_key="secret",
     ...     state_key="clusters/dev/terraform.tfstate",
     ... )
-    >>> result = tofu_init(Path("infra"), config, Path("backend.tfbackend"))
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '"nile-valley-dev"'
+    ...     result = tofu_init(Path("infra"), config, Path("backend.tfbackend"))
     >>> result.success
     True
     """
@@ -147,10 +155,17 @@ def tofu_plan(cwd: Path, var_file: Path | None = None) -> TofuResult:
 
     Examples
     --------
+    >>> from unittest.mock import patch
     >>> from pathlib import Path
-    >>> tofu_plan(Path("infra")).success
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '"nile-valley-dev"'
+    ...     tofu_plan(Path("infra")).success
     True
-    >>> tofu_plan(Path("infra"), var_file=Path("dev.tfvars")).success
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '"nile-valley-dev"'
+    ...     tofu_plan(Path("infra"), var_file=Path("dev.tfvars")).success
     True
     """
     args = ["plan", "-input=false"]
@@ -183,10 +198,17 @@ def tofu_apply(
 
     Examples
     --------
+    >>> from unittest.mock import patch
     >>> from pathlib import Path
-    >>> tofu_apply(Path("infra")).success
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '"nile-valley-dev"'
+    ...     tofu_apply(Path("infra")).success
     True
-    >>> tofu_apply(Path("infra"), var_file=Path("dev.tfvars")).success
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '"nile-valley-dev"'
+    ...     tofu_apply(Path("infra"), var_file=Path("dev.tfvars")).success
     True
     """
     args = ["apply", "-input=false"]
@@ -214,11 +236,18 @@ def tofu_output(cwd: Path, name: str | None = None) -> object:
 
     Examples
     --------
+    >>> from unittest.mock import patch
     >>> from pathlib import Path
-    >>> outputs = tofu_output(Path("infra"))
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '{"cluster_name":{"value":"nile-valley-dev"}}'
+    ...     outputs = tofu_output(Path("infra"))
     >>> outputs["cluster_name"]["value"]
     'nile-valley-dev'
-    >>> tofu_output(Path("infra"), "cluster_name")
+    >>> with patch("subprocess.run") as run:
+    ...     run.return_value.returncode = 0
+    ...     run.return_value.stdout = '"nile-valley-dev"'
+    ...     tofu_output(Path("infra"), "cluster_name")
     'nile-valley-dev'
     """
     args = ["output", "-json"]

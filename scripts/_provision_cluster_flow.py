@@ -22,13 +22,21 @@ Examples
 --------
 Provision using prepared inputs:
 
->>> backend = build_backend_config(inputs)
->>> tfvars = build_tfvars(inputs)
->>> provision_cluster(inputs, backend, tfvars)
+>>> from unittest.mock import Mock, patch
+>>> from contextlib import redirect_stdout
+>>> from io import StringIO
+>>> from pathlib import Path
+>>> inputs = Mock(runner_temp=Path("."), dry_run=True)
+>>> backend = Mock(state_key="clusters/demo/terraform.tfstate")
+>>> with patch("subprocess.run") as run, redirect_stdout(StringIO()):
+...     run.return_value.returncode = 0
+...     success, outputs = provision_cluster(inputs, backend, {})
+>>> success, outputs
+(True, {})
 
 Run the CLI wrapper that resolves environment inputs:
 
->>> python scripts/provision_cluster.py --region nyc1
+    python scripts/provision_cluster.py --region nyc1
 
 Side Effects
 ------------
@@ -66,27 +74,24 @@ def provision_cluster(
 ) -> tuple[bool, dict[str, object]]:
     """Run OpenTofu init, plan, and apply for cluster provisioning.
 
-    Parameters
-    ----------
-    inputs : ProvisionInputs
-        Normalized provisioning inputs.
-    backend_config : SpacesBackendConfig
-        Backend configuration for state storage.
-    tfvars : dict[str, object]
-        OpenTofu variables for the cluster module.
-
-    Returns
-    -------
-    tuple[bool, dict[str, object]]
-        Success flag and outputs from ``tofu output`` if successful.
+    Use the resolved backend and module variables. Return a success flag
+    and the cluster outputs, which are empty on failure or a dry run.
 
     Examples
     --------
     Provision using a prepared backend configuration:
 
-    >>> backend = build_backend_config(inputs)
-    >>> tfvars = build_tfvars(inputs)
-    >>> provision_cluster(inputs, backend, tfvars)
+    >>> from unittest.mock import Mock, patch
+    >>> from contextlib import redirect_stdout
+    >>> from io import StringIO
+    >>> from pathlib import Path
+    >>> inputs = Mock(runner_temp=Path("."), dry_run=True)
+    >>> backend = Mock(state_key="clusters/demo/terraform.tfstate")
+    >>> with patch("subprocess.run") as run, redirect_stdout(StringIO()):
+    ...     run.return_value.returncode = 0
+    ...     success, outputs = provision_cluster(inputs, backend, {})
+    >>> success, outputs
+    (True, {})
     """
     work_dir = inputs.runner_temp / "provision-cluster"
     work_dir.mkdir(parents=True, exist_ok=True)

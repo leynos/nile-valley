@@ -101,12 +101,8 @@ class TestTheRulesBiteOnSomethingWrittenToBreakThem:
     def test_a_module_that_cannot_be_imported_says_so(self, tmp_path: Path) -> None:
         """`run_examples` distinguishes an import failure from a stale example.
 
-        `Verdict.NOT_IMPORTABLE` is what keeps the two apart, and the
-        stale-list test asserts `STALE` specifically so that an
-        exemption cannot be satisfied by a module that never imported.
-        Retiring `NOT_IMPORTABLE_HERE` earlier on this branch left the
-        verdict correct and unexercised: no module in the repository
-        produces it any more, so nothing proved it still works.
+        Exercise the import failure separately because the discovered
+        modules all import successfully.
 
         Driven with a module written for the purpose, whose import
         raises, rather than with one of the repository's own. A verdict
