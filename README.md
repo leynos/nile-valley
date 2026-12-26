@@ -96,5 +96,6 @@ source together, then rerun the suite.
 The same target checks the DigitalPuddle scenario and `doctl` archive against
 their SHA-256 hashes. Vault discovery runs the real client with a temporary
 home and a dummy token. It filters tagged Droplets, drops duplicate and private
-addresses and reports empty results. The single-page scenario ends before SSH
-and does not create a cluster.
+addresses and reports empty results. When discovery finds no public address,
+bootstrap stops before reading or creating recovery state. The single-page
+scenario uses no SSH client and creates no cluster.
