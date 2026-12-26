@@ -81,13 +81,20 @@ and the roadmap in `docs/ephemeral-previews-roadmap.md`.
 
 ## Local simulator tests
 
-Run `make test-simulators` on Linux with Bash, uv, Bun, curl and sha256sum. The
-runner downloads the pinned Simulacat launcher and Simulacat Core scenario and
-installs Zod in a temporary directory. It checks the scenario checksum before
-running it. The installer downloads a tiny test executable over loopback,
-checks its digest and probes its version. A stale digest, missing digest or
-unknown release tag must prevent installation. No GitHub token is required.
+Run `make test-simulators` on Linux x86-64 with Bash, uv, Bun, curl, tar and
+sha256sum. The runner downloads the pinned Simulacat launcher and Simulacat
+Core scenario and installs Zod in a temporary directory. It checks the scenario
+checksum before running it. The installer downloads a tiny test executable over
+loopback, checks its digest and probes its version. A stale digest, missing
+digest or unknown release tag must prevent installation. No GitHub token is
+required.
 
 The pins in `integration/run.sh` identify the exact revisions under review.
 When changing a scenario, update its full commit ID and the SHA-256 of its
 source together, then rerun the suite.
+
+The same target checks the DigitalPuddle scenario and `doctl` archive against
+their SHA-256 hashes. Vault discovery runs the real client with a temporary
+home and a dummy token. It filters tagged Droplets, drops duplicate and private
+addresses and reports empty results. The single-page scenario ends before SSH
+and does not create a cluster.
