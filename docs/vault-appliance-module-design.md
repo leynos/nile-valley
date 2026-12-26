@@ -155,3 +155,43 @@ flowchart TD
 - Support BYO certificate chains for teams that integrate Vault with an
   external PKI, while retaining the default self-signed path for rapid
   bootstrap.
+
+## Volume replacement and key custody
+
+The module creates TLS private keys and random passwords in state. Sensitive
+outputs only change their display. The bootstrap helper separately records the
+material Vault returns at initialization. A generated password cannot replace a
+Vault unseal share. Restrict access to both stores, including their historical
+versions, and audit reads. Keep recovery material outside the appliance's
+failure domain. Moving all generation outside OpenTofu requires a replacement
+certificate provisioning and bootstrap contract.
+
+Before replacing a data volume, follow this procedure.
+
+1. Stop automated applies. Map the volume ID to its droplet and Vault node.
+   Inspect the plan for other replacements. Stop if it would remove a quorum or
+   if the storage backend and replication status are unknown.
+2. Take a storage-backend-consistent backup and verify a restore on an
+   isolated appliance. Confirm that independent recovery custodians can unlock
+   it. Obtain operator approval before any destructive operation.
+3. Drain one node, stop its Vault service and confirm that writes have
+   stopped. Snapshot the detached volume. Retain the original volume until the
+   replacement has passed verification. Reject a plan that destroys the
+   original first.
+4. Attach the replacement, verify mount identity and permissions, then
+   restore or rejoin according to the storage backend. Check unseal status,
+   peer health, replication and a read of a known test value before resuming
+   traffic or touching another node.
+5. On failure, stop the replacement and isolate it. Do not mount both copies
+   writable. Reconcile any intervening writes before reattaching the retained
+   volume. Require separate approval to retire snapshots and old volumes.
+
+### Transport boundary
+
+The load balancer terminates HTTPS on port 443. Forwarding and health checks
+use HTTP, so traffic on the backend network is readable there. Restrict that
+network to trusted participants. A deployment requiring end-to-end TLS needs a
+TLS listener on each droplet, certificate distribution and rotation, and
+compatible health checks before switching the forwarding rule. Verify the
+certificate chain and health on a replacement node before rolling out that
+change. The current module does not provide that guarantee.
