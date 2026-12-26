@@ -35,7 +35,7 @@ def test_installed_tool_runs_directly(cmd_mox: CmdMox) -> None:
     cmd_mox.stub("bun").returns(exit_code=0)
     activate(cmd_mox)
 
-    main("ci", "scripts", tool="biome", package="@biomejs/biome@2.3.1")
+    main("ci", "scripts", tool="biome")
 
     assert commands_run(cmd_mox) == ["biome"], (
         "an installed tool must be preferred over `bun x`"
@@ -45,10 +45,11 @@ def test_installed_tool_runs_directly(cmd_mox: CmdMox) -> None:
     )
 
 
-def test_absent_tool_falls_back_to_bun_with_the_pinned_package(
+def test_package_pin_beats_installed_tool(
     cmd_mox: CmdMox,
 ) -> None:
     """The pinned package spec reaches `bun x` so the version stays fixed."""
+    cmd_mox.stub(ABSENT_TOOL).returns(exit_code=1)
     cmd_mox.stub("bun").returns(exit_code=0)
     activate(cmd_mox)
 

@@ -604,10 +604,9 @@ uv tool install nixie-cli==1.1.0
 cargo binstall merman-cli@0.7.0
 ```
 
-`make markdownlint` runs `markdownlint-cli2` from `PATH`, or through `bun x`
-when it is absent, so install either a standalone `markdownlint-cli2` or Bun.
-CI lints Markdown with the pinned `markdownlint-cli2` action and installs no
-Bun.
+`make fmt` and `make markdownlint` use Bun to resolve the package pinned by
+`MARKDOWNLINT_CLI2_VERSION`. Install Bun even if the linter is on `PATH`. CI
+lints Markdown with the pinned `markdownlint-cli2` action and installs no Bun.
 
 `make check-fmt` runs `mdtablefix --check`, which needs `mdtablefix` 0.6.0 or
 later on `PATH`; CI installs it with the pinned `install-mdtablefix` action.
