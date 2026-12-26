@@ -170,9 +170,11 @@ def tofu_plan(
     >>> tofu_plan(Path("infra"), var_file=Path("dev.tfvars")).success
     True
     """
-    args = ["plan", "-input=false"]
-    args.extend(_variable_args(var_file))
-    return run_tofu(args, cwd, env=_backend_env(backend))
+    return run_tofu(
+        ["plan", "-input=false", *_variable_args(var_file)],
+        cwd,
+        env=_backend_env(backend),
+    )
 
 
 def tofu_apply(
