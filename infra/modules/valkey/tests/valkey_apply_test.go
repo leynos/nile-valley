@@ -158,13 +158,9 @@ func TestValkeyModuleApplyIdempotent(t *testing.T) {
 	_, opts := setupApply(t, vars)
 
 	// Apply and ensure cleanup on exit
+	// The detailed plan exit code distinguishes no-op entries from changes.
 	defer terraform.Destroy(t, opts)
-	terraform.InitAndApply(t, opts)
-
-	// Plan should show no changes on second run
-	planStruct := terraform.InitAndPlanAndShowWithStruct(t, opts)
-	require.Empty(t, planStruct.ResourceChangesMap,
-		"expected no resource changes on second apply (idempotency check)")
+	terraform.InitAndApplyAndIdempotent(t, opts)
 }
 
 // TestValkeyModuleApplyDestroy verifies that destroy removes all resources.

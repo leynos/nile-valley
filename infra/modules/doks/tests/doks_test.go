@@ -113,7 +113,7 @@ func TestDoksModuleApplyIfTokenPresent(t *testing.T) {
 
 	allowFixtureCleanup(t, example)
 	defer terraform.Destroy(t, opts)
-	terraform.InitAndApply(t, opts)
+	terraform.InitAndApplyAndIdempotent(t, opts)
 
 	clusterID := terraform.Output(t, opts, "cluster_id")
 	endpoint := terraform.Output(t, opts, "endpoint")

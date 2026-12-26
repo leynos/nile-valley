@@ -368,7 +368,7 @@ func TestFluxModuleApplyIfKubeconfigPresent(t *testing.T) {
 	t.Cleanup(func() {
 		terraform.Destroy(t, opts)
 	})
-	terraform.InitAndApply(t, opts)
+	terraform.InitAndApplyAndIdempotent(t, opts)
 
 	namespace := terraform.Output(t, opts, "namespace")
 	gitRepo := terraform.Output(t, opts, "git_repository_name")

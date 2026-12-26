@@ -65,7 +65,7 @@ func TestCertManagerModuleApplyIfKubeconfigPresent(t *testing.T) {
 		terraform.Destroy(t, opts)
 	})
 
-	terraform.InitAndApply(t, opts)
+	terraform.InitAndApplyAndIdempotent(t, opts)
 
 	namespace := terraform.Output(t, opts, "namespace")
 	helmRelease := terraform.Output(t, opts, "helm_release_name")

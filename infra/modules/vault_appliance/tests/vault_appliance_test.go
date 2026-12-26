@@ -373,7 +373,7 @@ func TestVaultApplianceModuleValidateErrors(t *testing.T) {
 			env := map[string]string{"DIGITALOCEAN_TOKEN": "dummy"}
 			_, opts := setupTerraform(t, vars, env)
 
-			err := terraform.InitAndValidateE(t, opts)
+			_, err := terraform.InitAndValidateE(t, opts)
 			require.Error(t, err, "expected validation to fail")
 			if tc.expectedDetail != "" {
 				require.Contains(t, err.Error(), tc.expectedDetail)
@@ -611,7 +611,7 @@ func TestVaultApplianceApplyWhenExplicitlyAuthorised(t *testing.T) {
 	_, opts := setupTerraform(t, vars, env)
 
 	defer terraform.Destroy(t, opts)
-	terraform.InitAndApply(t, opts)
+	terraform.InitAndApplyAndIdempotent(t, opts)
 
 	endpoint := terraform.OutputMap(t, opts, "public_endpoint")
 	require.NotEmpty(t, endpoint["name"], "expected name in public_endpoint output")
