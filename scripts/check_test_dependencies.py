@@ -378,8 +378,11 @@ def validate_dependencies(
 
     Examples
     --------
-    >>> validate_dependencies(REQUIRED_DEPENDENCIES)
-    ([], [])
+    >>> from unittest.mock import patch
+    >>> with patch("shutil.which", return_value=None):
+    ...     missing, incompatible = validate_dependencies(REQUIRED_DEPENDENCIES)
+    >>> [tool.name for tool in missing], incompatible
+    (['tofu', 'conftest'], [])
     """
 
     missing = collect_missing(dependencies)

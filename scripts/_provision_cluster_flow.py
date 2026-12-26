@@ -74,19 +74,8 @@ def provision_cluster(
 ) -> tuple[bool, dict[str, object]]:
     """Run OpenTofu init, plan, and apply for cluster provisioning.
 
-    Parameters
-    ----------
-    inputs : ProvisionInputs
-        Normalized provisioning inputs.
-    backend_config : SpacesBackendConfig
-        Backend configuration for state storage.
-    tfvars : dict[str, object]
-        OpenTofu variables for the cluster module.
-
-    Returns
-    -------
-    tuple[bool, dict[str, object]]
-        Success flag and outputs from ``tofu output`` if successful.
+    Use the resolved backend and module variables. Return a success flag
+    and the cluster outputs, which are empty on failure or a dry run.
 
     Examples
     --------
