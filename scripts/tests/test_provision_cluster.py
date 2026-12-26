@@ -173,6 +173,20 @@ def test_provision_cluster_apply_success(
     ), "Expected cluster_id output to be populated"
 
 
+@pytest.mark.parametrize(
+    "outputs",
+    [{}, {"kubeconfig": {"value": None, "sensitive": True}}],
+    ids=["omitted", "null"],
+)
+def test_private_cluster_outputs(tmp_path: Path, outputs: dict[str, object]) -> None:
+    """A private cluster still exports its ID without a kubeconfig variable."""
+    inputs = _make_inputs(tmp_path)
+    export_cluster_outputs(inputs, {"cluster_id": {"value": "abc"}, **outputs})
+    content = inputs.github_env.read_text(encoding="utf-8")
+    assert "CLUSTER_ID=abc" in content
+    assert "KUBECONFIG_RAW" not in content
+
+
 def test_export_cluster_outputs_writes_kubeconfig(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

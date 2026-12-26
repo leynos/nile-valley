@@ -91,7 +91,7 @@ variable "tags" {
 variable "expose_kubeconfig" {
   description = "Expose kubeconfig via outputs (stores credentials in state)"
   type        = bool
-  default     = true
+  default     = false
 }
 
 # Note: Cluster destruction protection is enforced at the workflow level via
