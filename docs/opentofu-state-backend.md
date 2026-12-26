@@ -105,6 +105,14 @@ To migrate state between backends:
 3. Reinitialize with the new backend: `tofu init -migrate-state`.
 4. Verify the migration: `tofu plan`.
 
+## Cluster access and kubeconfig exposure
+
+The infrastructure root defaults to `expose_kubeconfig = false`. Flux uses
+`flux_kubeconfig_path` independently. Opting in exposes credentials through the
+sensitive output and the provisioning job environment. Provider state and old
+object versions can still hold credentials even with output disabled. Restrict
+bucket access and rotate previously exposed credentials.
+
 ## Security Considerations
 
 - **Encryption at rest**: Spaces encrypts objects by default.
@@ -114,9 +122,3 @@ To migrate state between backends:
 
 State files may contain sensitive outputs (e.g., kubeconfig). Ensure the bucket
 is not publicly accessible and access keys are rotated regularly.
-
-The infrastructure root defaults to `expose_kubeconfig = false`. Flux uses
-`flux_kubeconfig_path` independently. Opting in exposes credentials through the
-sensitive output and the provisioning job environment. Provider state and old
-object versions can still hold credentials even with output disabled. Restrict
-bucket access and rotate previously exposed credentials.
