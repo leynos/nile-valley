@@ -54,10 +54,8 @@ locals {
   should_configure_flux = local.flux_config.install && local.flux_using_kubeconfig
 }
 
-# Cluster destruction protection is enforced at the workflow level:
-# - GitHub Actions require explicit "destroy" mode input
-# - Concurrency groups prevent parallel operations on the same cluster
-# - State isolation ensures operations only affect the target cluster
+# The DOKS child protects the cluster from destruction. Only the isolated
+# Terratest fixture overrides this rule.
 module "doks" {
   source = "../../modules/doks"
 

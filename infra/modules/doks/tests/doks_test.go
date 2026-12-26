@@ -104,13 +104,14 @@ func TestDoksModuleApplyIfTokenPresent(t *testing.T) {
 	vars := testVars()
 	vars["cluster_name"] = fmt.Sprintf("terratest-%s", strings.ToLower(random.UniqueId()))
 	vars = withVersion(vars, versionOverride())
-	_, opts := testutil.SetupTerraform(t, testutil.TerraformConfig{
+	example, opts := testutil.SetupTerraform(t, testutil.TerraformConfig{
 		SourceRootRel: "..",
 		TfSubDir:      "examples/basic",
 		Vars:          vars,
 		EnvVars:       testutil.TerraformEnvVars(t, map[string]string{"DIGITALOCEAN_TOKEN": token}),
 	})
 
+	allowFixtureCleanup(t, example)
 	defer terraform.Destroy(t, opts)
 	terraform.InitAndApply(t, opts)
 
@@ -313,4 +314,31 @@ func TestDoksModuleInvalidInputs(t *testing.T) {
 			require.Regexp(t, regexp.MustCompile("(?i)"+regexp.QuoteMeta(tc.ErrContains)), err.Error())
 		})
 	}
+}
+
+// The live test owns an isolated copy of the module with disposable state.
+// Keep the production resource address and its lifecycle rule unchanged.
+func allowFixtureCleanup(t *testing.T, example string) {
+	t.Helper()
+	root := filepath.Dir(filepath.Dir(example))
+	override := filepath.Join(root, "cleanup_override.tf")
+	file, err := os.OpenFile(override, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	require.NoError(t, err)
+	_, err = file.WriteString(`resource "digitalocean_kubernetes_cluster" "this" {
+  lifecycle {
+    prevent_destroy = false
+  }
+}
+`)
+	require.NoError(t, file.Close())
+	require.NoError(t, err)
+}
+
+func TestCleanupOverrideStaysInCopiedModule(t *testing.T) {
+	root := t.TempDir()
+	allowFixtureCleanup(t, filepath.Join(root, "examples", "basic"))
+	content, err := os.ReadFile(filepath.Join(root, "cleanup_override.tf"))
+	require.NoError(t, err)
+	require.Contains(t, string(content), "prevent_destroy = false")
+	require.NoFileExists(t, "../cleanup_override.tf")
 }

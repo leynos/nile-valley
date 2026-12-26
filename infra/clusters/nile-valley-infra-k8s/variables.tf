@@ -94,9 +94,7 @@ variable "expose_kubeconfig" {
   default     = true
 }
 
-# Note: Cluster destruction protection is enforced at the workflow level via
-# GitHub Actions inputs and concurrency controls, not at the Terraform level.
-# See main.tf comments for details.
+# The DOKS child sets prevent_destroy on the cluster.
 
 # -----------------------------------------------------------------------------
 # FluxCD Configuration
