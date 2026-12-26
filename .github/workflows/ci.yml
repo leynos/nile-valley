@@ -301,6 +301,7 @@ jobs:
       # Pull requests read the trusted generation but never publish a
       # competing write; `main` is the single writer for every key above.
       - name: Save tooling cache
+        id: save-tooling
         if: github.ref == 'refs/heads/main' && steps.tooling-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -314,6 +315,7 @@ jobs:
             steps.pins.outputs.digest }}
 
       - name: Save workspace uv cache
+        id: save-workspace-uv
         if: github.ref == 'refs/heads/main' && steps.workspace-uv-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -325,6 +327,7 @@ jobs:
             }}-${{ hashFiles('Makefile') }}
 
       - name: Save TFLint plugin cache
+        id: save-tflint
         if: github.ref == 'refs/heads/main' && steps.tflint-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -337,16 +340,34 @@ jobs:
         if: always()
         shell: bash
         env:
+          TOOLING_SAVE: ${{ steps.save-tooling.outcome }}
+          WORKSPACE_UV_SAVE: ${{ steps.save-workspace-uv.outcome }}
+          TFLINT_SAVE: ${{ steps.save-tflint.outcome }}
+          EVENT_CLASS: >-
+            ${{ github.event_name == 'push' && 'push'
+            || github.event_name == 'pull_request' && 'pr' || 'manual' }}
+          RUNNER_CLASS: ${{ runner.environment == 'github-hosted' && 'github-hosted' || 'self-hosted' }}
           TOOL_PINS: ${{ steps.pins.outputs.pins }}
           TOOLING_HIT: ${{ steps.tooling-cache.outputs.cache-hit }}
           WORKSPACE_UV_HIT: ${{ steps.workspace-uv-cache.outputs.cache-hit }}
           TFLINT_HIT: ${{ steps.tflint-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
+          report_save() {
+            local attempted=yes
+            case "$2" in
+              skipped|'') attempted=no ;;
+            esac
+            printf -- '- %s save_attempted=%s save_outcome=%s\n' "$1" "$attempted" "${2:-unknown}"
+          }
           {
             printf '### Cache observations\n\n'
             printf -- "- tool pins: \`%s\`\n" "$TOOL_PINS"
             printf -- "- tooling hit: \`%s\`\n" "$TOOLING_HIT"
             printf -- "- workspace uv hit: \`%s\`\n" "$WORKSPACE_UV_HIT"
             printf -- "- tflint hit: \`%s\`\n" "$TFLINT_HIT"
+            printf -- '- event=%s runner=%s\n' "$EVENT_CLASS" "$RUNNER_CLASS"
+            report_save tooling "$TOOLING_SAVE"
+            report_save workspace-uv "$WORKSPACE_UV_SAVE"
+            report_save tflint "$TFLINT_SAVE"
           } >> "$GITHUB_STEP_SUMMARY"
