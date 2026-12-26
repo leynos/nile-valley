@@ -16,6 +16,12 @@ fetch_scenario() {
 }
 
 fetch_scenario simulacat-core e39783a34c398c5f217a2ff5aa003c5fb0a35069 release-assets 2bae27720dfdd68a0f59e59bc16600fbd1c45df140271ec22e6a6680d4625a62
+fetch_scenario digitalpuddle 8b289637261e7f44239f99e26a43254b3188d304 tagged-droplets 9553c64f36c2831295b69c5c2eeb300020d58480566f2fa1a7c3e595144266fc
+curl -fsSL --retry 3 --max-time 180 \
+    https://github.com/digitalocean/doctl/releases/download/v2.20.0/doctl-2.20.0-linux-amd64.tar.gz \
+    -o "$work/doctl.tgz"
+echo "02dead5a1aa0322ab2404530d8ec1288c37b95bf88376b27cfe5d0981143b415  $work/doctl.tgz" | sha256sum --check
+tar -C "$work" -xzf "$work/doctl.tgz" doctl
 (
     cd "$work"
     echo '{"private":true,"dependencies":{"zod":"4.6.7"}}' >package.json
