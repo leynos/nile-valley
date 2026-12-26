@@ -8,12 +8,12 @@ terraform {
 
     kubernetes = {
       source  = "opentofu/kubernetes"
-      version = "~> 2.25.0"
+      version = "~> 2.38.0"
     }
 
     helm = {
       source  = "opentofu/helm"
-      version = "~> 2.13.0"
+      version = "~> 3.1.0"
     }
   }
 }
