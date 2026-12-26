@@ -648,3 +648,11 @@ no guard, because it reads as a mechanism.
 
 `test_every_trunk_guarded_step_has_an_event_that_reaches_it` is what keeps the
 two together, for any workflow and not only this one.
+
+## Update the spelling dictionary
+
+`make spelling` regenerates `typos.toml` using the shared dictionary at
+`DICTIONARY_SHA` in the Makefile and the repository's `typos.local.toml`. The
+weekly dictionary workflow proposes updates when the generated file changes. To
+update manually, set the pin to the full agent-helper-scripts commit SHA, run
+`make spelling`, and review both files together.
