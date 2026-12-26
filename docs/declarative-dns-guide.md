@@ -1029,3 +1029,11 @@ external-dns and AWS Route53 - DEV Community,
 [^23]: Comparative Analysis of GitOps vs. Traditional Infrastructure Management
 Approaches,
 [https://www.researchgate.net/publication/388068285_Comparative_Analysis_of_GitOps_vs_Traditional_Infrastructure_Management_Approaches](https://www.researchgate.net/publication/388068285_Comparative_Analysis_of_GitOps_vs_Traditional_Infrastructure_Management_Approaches)
+
+## Shared zones and record ownership
+
+Keep `sync` for isolated preview zones so teardown removes owned records. For a
+shared zone, select `upsert-only`, set `zone_id_filter` to the approved
+Cloudflare zone IDs and assign a unique TXT owner ID per controller. Arrange
+separate removal of stale records. Both plan and manifest policies reject
+`registry_type = "noop"` because it disables ownership tracking.

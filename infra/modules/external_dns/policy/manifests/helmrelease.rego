@@ -101,3 +101,9 @@ warn contains msg if {
 	policy == "upsert-only"
 	msg := "ExternalDNS policy 'upsert-only' will not remove stale DNS records when Kubernetes resources are deleted"
 }
+
+deny contains msg if {
+	doc := external_dns_helmreleases[_]
+	doc.spec.values.registry == "noop"
+	msg := "ExternalDNS requires an ownership registry"
+}
