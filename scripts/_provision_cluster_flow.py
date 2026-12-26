@@ -100,22 +100,12 @@ def provision_cluster(
     print(f"  State key: {backend_config.state_key}")
     print(f"  Dry run: {inputs.dry_run}")
 
-    # Initialize with backend configuration
-    print("\n--- Running tofu init ---")
-    init_result = tofu_init(
-        CLUSTER_MODULE_PATH,
-        backend_config,
-        BACKEND_CONFIG_PATH,
-    )
-    if not init_result.success:
-        print(f"error: tofu init failed: {init_result.stderr}", file=sys.stderr)
+    if not _initialize_backend(backend_config):
         return False, {}
-
-    print(init_result.stdout)
 
     # Run plan
     print("\n--- Running tofu plan ---")
-    plan_result = tofu_plan(CLUSTER_MODULE_PATH, var_file)
+    plan_result = tofu_plan(CLUSTER_MODULE_PATH, var_file, backend=backend_config)
     if not plan_result.success:
         print(f"error: tofu plan failed: {plan_result.stderr}", file=sys.stderr)
         return False, {}
@@ -129,7 +119,9 @@ def provision_cluster(
 
     # Run apply
     print("\n--- Running tofu apply ---")
-    apply_result = tofu_apply(CLUSTER_MODULE_PATH, var_file, auto_approve=True)
+    apply_result = tofu_apply(
+        CLUSTER_MODULE_PATH, var_file, backend=backend_config, auto_approve=True
+    )
     if not apply_result.success:
         print(f"error: tofu apply failed: {apply_result.stderr}", file=sys.stderr)
         return False, {}
@@ -139,7 +131,7 @@ def provision_cluster(
     # Extract outputs
     print("\n--- Extracting outputs ---")
     try:
-        outputs_raw = tofu_output(CLUSTER_MODULE_PATH)
+        outputs_raw = tofu_output(CLUSTER_MODULE_PATH, backend=backend_config)
     except InfraK8sError as exc:
         print(f"error: failed to extract outputs: {exc}", file=sys.stderr)
         return False, {}
@@ -204,3 +196,19 @@ def export_cluster_outputs(
     if env_vars:
         append_github_env(inputs.github_env, env_vars)
         print(f"Exported {len(env_vars)} variables to GITHUB_ENV")
+
+
+def _initialize_backend(backend_config: SpacesBackendConfig) -> bool:
+    """Report initialization failures before attempting any state reads."""
+    print("\n--- Running tofu init ---")
+    init_result = tofu_init(
+        CLUSTER_MODULE_PATH,
+        backend_config,
+        BACKEND_CONFIG_PATH,
+    )
+    if not init_result.success:
+        print(f"error: tofu init failed: {init_result.stderr}", file=sys.stderr)
+        return False
+
+    print(init_result.stdout)
+    return True

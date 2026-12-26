@@ -53,24 +53,24 @@ def test_build_backend_config(tmp_path: Path) -> None:
     """The backend endpoint follows the region and the state key the cluster."""
     inputs = _make_inputs(tmp_path)
     backend = build_backend_config(inputs)
-    assert (
-        backend.endpoint == "https://nyc3.digitaloceanspaces.com"
-    ), "Expected Spaces endpoint to match region"
-    assert (
-        backend.state_key == "clusters/preview-1/terraform.tfstate"
-    ), "Expected state key to include cluster name"
+    assert backend.endpoint == "https://nyc3.digitaloceanspaces.com", (
+        "Expected Spaces endpoint to match region"
+    )
+    assert backend.state_key == "clusters/preview-1/terraform.tfstate", (
+        "Expected state key to include cluster name"
+    )
 
 
 def test_build_tfvars_includes_node_pools(tmp_path: Path) -> None:
     """tfvars carry the cluster name and the node pools as a list."""
     inputs = _make_inputs(tmp_path)
     tfvars = build_tfvars(inputs)
-    assert (
-        tfvars["cluster_name"] == "preview-1"
-    ), "Expected cluster_name to be written to tfvars"
-    assert isinstance(
-        tfvars["node_pools"], list
-    ), "Expected node_pools to be a list in tfvars"
+    assert tfvars["cluster_name"] == "preview-1", (
+        "Expected cluster_name to be written to tfvars"
+    )
+    assert isinstance(tfvars["node_pools"], list), (
+        "Expected node_pools to be a list in tfvars"
+    )
 
 
 def test_resolve_provision_inputs_cli_override(
@@ -168,9 +168,9 @@ def test_provision_cluster_apply_success(
 
     success, outputs = provision_cluster(inputs, backend, tfvars)
     assert success is True, "Expected provision to succeed"
-    assert (
-        outputs["cluster_id"]["value"] == "abc"
-    ), "Expected cluster_id output to be populated"
+    assert outputs["cluster_id"]["value"] == "abc", (
+        "Expected cluster_id output to be populated"
+    )
 
 
 def test_export_cluster_outputs_writes_kubeconfig(
@@ -197,3 +197,27 @@ def test_export_cluster_outputs_writes_kubeconfig(
     assert "CLUSTER_ID=abc" in content, "Expected cluster ID to be exported"
     assert "KUBECONFIG_RAW<<" in content, "Expected kubeconfig to export multiline"
     assert masked, "Expected secrets to be masked"
+
+
+def test_every_state_command_uses_the_selected_backend(tmp_path: Path) -> None:
+    """A custom bucket and credential pair survive the entire apply flow."""
+    from unittest.mock import patch
+
+    inputs = _make_inputs(tmp_path, dry_run=False, spaces_bucket="custom")
+    backend = build_backend_config(inputs)
+    with patch("scripts._infra_k8s_tofu.subprocess.run") as run:
+        run.return_value.returncode = 0
+        run.return_value.stdout = "{}"
+        assert provision_cluster(inputs, backend, build_tfvars(inputs))[0]
+
+    assert [call.args[0][1] for call in run.call_args_list] == [
+        "init",
+        "plan",
+        "apply",
+        "output",
+    ]
+    assert "-backend-config=bucket=custom" in run.call_args_list[0].args[0]
+    for call in run.call_args_list:
+        env = call.kwargs["env"]
+        assert env["AWS_ACCESS_KEY_ID"] == "access"
+        assert env["AWS_SECRET_ACCESS_KEY"] == "secret"

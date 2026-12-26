@@ -118,19 +118,36 @@ def tofu_init(
     args = [
         "init",
         f"-backend-config={backend_config_file}",
+        f"-backend-config=bucket={backend_config.bucket}",
         f"-backend-config=region={backend_config.region}",
         f"-backend-config=endpoint={backend_config.endpoint}",
         f"-backend-config=key={backend_config.state_key}",
         "-input=false",
     ]
-    backend_env = {
-        "AWS_ACCESS_KEY_ID": backend_config.access_key,
-        "AWS_SECRET_ACCESS_KEY": backend_config.secret_key,
+    return run_tofu(args, cwd, env=_backend_env(backend_config))
+
+
+def _backend_env(config: SpacesBackendConfig | None) -> dict[str, str]:
+    """Map the selected Spaces credentials for one OpenTofu subprocess."""
+    if config is None:
+        return {}
+    return {
+        "AWS_ACCESS_KEY_ID": config.access_key,
+        "AWS_SECRET_ACCESS_KEY": config.secret_key,
     }
-    return run_tofu(args, cwd, env=backend_env)
 
 
-def tofu_plan(cwd: Path, var_file: Path | None = None) -> TofuResult:
+def _variable_args(var_file: Path | None) -> list[str]:
+    """Build the optional variable argument shared by planning and applying."""
+    return [f"-var-file={var_file}"] if var_file else []
+
+
+def tofu_plan(
+    cwd: Path,
+    var_file: Path | None = None,
+    *,
+    backend: SpacesBackendConfig | None = None,
+) -> TofuResult:
     """Run ``tofu plan``.
 
     Parameters
@@ -153,16 +170,18 @@ def tofu_plan(cwd: Path, var_file: Path | None = None) -> TofuResult:
     >>> tofu_plan(Path("infra"), var_file=Path("dev.tfvars")).success
     True
     """
-    args = ["plan", "-input=false"]
-    if var_file:
-        args.append(f"-var-file={var_file}")
-    return run_tofu(args, cwd)
+    return run_tofu(
+        ["plan", "-input=false", *_variable_args(var_file)],
+        cwd,
+        env=_backend_env(backend),
+    )
 
 
 def tofu_apply(
     cwd: Path,
     var_file: Path | None = None,
     *,
+    backend: SpacesBackendConfig | None = None,
     auto_approve: bool = True,
 ) -> TofuResult:
     """Run ``tofu apply``.
@@ -192,12 +211,13 @@ def tofu_apply(
     args = ["apply", "-input=false"]
     if auto_approve:
         args.append("-auto-approve")
-    if var_file:
-        args.append(f"-var-file={var_file}")
-    return run_tofu(args, cwd)
+    args.extend(_variable_args(var_file))
+    return run_tofu(args, cwd, env=_backend_env(backend))
 
 
-def tofu_output(cwd: Path, name: str | None = None) -> object:
+def tofu_output(
+    cwd: Path, name: str | None = None, *, backend: SpacesBackendConfig | None = None
+) -> object:
     """Retrieve OpenTofu outputs as JSON.
 
     Parameters
@@ -224,7 +244,7 @@ def tofu_output(cwd: Path, name: str | None = None) -> object:
     args = ["output", "-json"]
     if name:
         args.append(name)
-    result = run_tofu(args, cwd)
+    result = run_tofu(args, cwd, env=_backend_env(backend))
 
     if not result.success:
         msg = (
