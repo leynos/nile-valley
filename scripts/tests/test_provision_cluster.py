@@ -73,6 +73,11 @@ def test_build_tfvars_includes_node_pools(tmp_path: Path) -> None:
     ), "Expected node_pools to be a list in tfvars"
 
 
+def test_environment_is_an_action_label(tmp_path: Path) -> None:
+    """The cluster root does not declare an environment variable."""
+    assert "environment" not in build_tfvars(_make_inputs(tmp_path))
+
+
 def test_resolve_provision_inputs_cli_override(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

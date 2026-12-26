@@ -319,7 +319,6 @@ def build_tfvars(inputs: ProvisionInputs) -> dict[str, object]:
     """
     variables: dict[str, object] = {
         "cluster_name": inputs.cluster_name,
-        "environment": inputs.environment,
         "region": inputs.region,
     }
 
