@@ -796,7 +796,7 @@ func TestTraefikModuleApplyIfKubeconfigPresent(t *testing.T) {
 	})
 
 	// Act
-	terraform.InitAndApply(t, opts)
+	terraform.InitAndApplyAndIdempotent(t, opts)
 
 	// Assert: verify outputs match expected inputs
 	namespace := terraform.Output(t, opts, "namespace")
