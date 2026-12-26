@@ -3,7 +3,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["cyclopts>=2.9", "plumbum"]
 # ///
-"""Run a Node-based tool from ``PATH``, falling back to an ephemeral ``bun x``.
+"""Run a pinned Node package through Bun, or use PATH for an unpinned tool.
 
 The Makefile expressed this choice as a shell conditional inside the recipe.
 Gate recipes must be a single command, so the selection lives here and the
@@ -37,7 +37,7 @@ BUN = "bun"
 
 app = App(
     name="run-bun-tool",
-    help="Run a Node-based tool from PATH, or through `bun x` when absent.",
+    help="Use Bun for a pinned package and prefer PATH for unpinned tools.",
     config=cyclopts.config.Env("INPUT_", command=False),
 )
 
@@ -50,14 +50,13 @@ def main(
 ) -> None:
     """Run ``tool`` with ``arguments``.
 
-    An installed tool is preferred so a warm CI cache is used; otherwise
-    ``bun x`` fetches ``package`` for a single run.
+    An explicit package takes precedence over any installed binary.
 
     Examples
     --------
     >>> # main("ci", "scripts", tool="biome", package="@biomejs/biome@2.3.1")
     """
-    if tool_path(tool) is not None:
+    if not package and tool_path(tool) is not None:
         run_tool(tool, arguments)
         return
 

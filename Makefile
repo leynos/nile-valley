@@ -12,7 +12,7 @@ define ensure_tool
 	}
 endef
 
-# Prefer PATH-installed tools but fall back to `bun x` for ephemeral runs.
+# Resolve explicit package versions through Bun.
 # The choice is made inside the script so the recipe stays a single command
 # and the tool's exit status reaches Make unaltered.
 #
@@ -66,8 +66,6 @@ GO_TEST_ENV := GOPATH=$(GO_CACHE_ROOT) GOMODCACHE=$(GO_CACHE_ROOT)/pkg/mod GOCAC
 # Git does not ignore, so a new document is formatted before it is staged.
 # Both modes need mdtablefix 0.6.0 or later; CI pins the version at the
 # install-mdtablefix step.
-# markdownlint-cli2 on PATH, else the bun global install that the estate uses.
-MDLINT ?= $(shell command -v markdownlint-cli2 2>/dev/null || printf '%s' "$$HOME/.bun/bin/markdownlint-cli2")
 MDTABLEFIX ?= mdtablefix
 MDTABLEFIX_SELECT = --git --include-untracked
 MDTABLEFIX_RULES = --wrap --renumber --breaks --ellipsis --fences
@@ -79,7 +77,7 @@ clean:
 
 fmt:
 	$(MDTABLEFIX) --in-place $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
-	$(MDLINT) --fix "**/*.md"
+	$(call exec_or_bunx,markdownlint-cli2,--fix '**/*.md',markdownlint-cli2@$(MARKDOWNLINT_CLI2_VERSION))
 
 lint:
 	$(MAKE) interrogate
