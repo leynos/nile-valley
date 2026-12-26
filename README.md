@@ -78,3 +78,16 @@ Valley expects application charts to support.
 
 Start with the platform overview in `docs/cloud-native-ephemeral-previews.md`
 and the roadmap in `docs/ephemeral-previews-roadmap.md`.
+
+## Local simulator tests
+
+Run `make test-simulators` on Linux with Bash, uv, Bun, curl and sha256sum. The
+runner downloads the pinned Simulacat launcher and Simulacat Core scenario and
+installs Zod in a temporary directory. It checks the scenario checksum before
+running it. The installer downloads a tiny test executable over loopback,
+checks its digest and probes its version. A stale digest, missing digest or
+unknown release tag must prevent installation. No GitHub token is required.
+
+The pins in `integration/run.sh` identify the exact revisions under review.
+When changing a scenario, update its full commit ID and the SHA-256 of its
+source together, then rerun the suite.
