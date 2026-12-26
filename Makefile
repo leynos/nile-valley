@@ -89,7 +89,7 @@ lint:
 # INTERROGATE_TARGETS (it skips some path prefixes by default, so check a new
 # file against the verbose report). Add a new Python directory to the targets.
 INTERROGATE_VERSION ?= 1.7.0
-INTERROGATE_TARGETS ?= scripts
+INTERROGATE_TARGETS ?= scripts integration
 # Level 2 prints a MISSED row per undocumented definition, which the
 # `interrogate` target fails on: the rounded percentage alone passes a lone gap.
 INTERROGATE_FLAGS ?= -vv --no-color --ext pyi --fail-under 100
@@ -136,6 +136,10 @@ lint-infra:
 	UV_CACHE_DIR=$(CURDIR)/.uv-cache uvx checkov -d infra
 
 test: scripts-test
+
+.PHONY: test-simulators
+test-simulators:
+	bash integration/run.sh
 
 scripts-test:
 	$(call ensure_tool,uv)
