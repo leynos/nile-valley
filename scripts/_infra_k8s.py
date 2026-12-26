@@ -19,6 +19,7 @@ from scripts._infra_k8s_models import SpacesBackendConfig, TofuResult
 from scripts._infra_k8s_tofu import (
     run_tofu,
     tofu_apply,
+    tofu_apply_saved,
     tofu_init,
     tofu_output,
     tofu_plan,
@@ -36,6 +37,7 @@ __all__ = [
     "parse_node_pools",
     "run_tofu",
     "tofu_apply",
+    "tofu_apply_saved",
     "tofu_init",
     "tofu_output",
     "tofu_plan",

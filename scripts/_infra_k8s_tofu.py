@@ -10,6 +10,7 @@ from pathlib import Path
 
 from scripts._infra_k8s_errors import TofuCommandError
 from scripts._infra_k8s_models import SpacesBackendConfig, TofuResult
+from scripts._provision_plan import allows_apply
 
 
 def _validate_command_args(args: list[str]) -> None:
@@ -147,6 +148,7 @@ def tofu_plan(
     var_file: Path | None = None,
     *,
     backend: SpacesBackendConfig | None = None,
+    plan: Path | None = None,
 ) -> TofuResult:
     """Run ``tofu plan``.
 
@@ -154,6 +156,8 @@ def tofu_plan(
     ----------
     cwd
         OpenTofu configuration directory.
+    plan
+        Destination for the binary plan.
     var_file
         Optional path to a tfvars file.
 
@@ -170,8 +174,9 @@ def tofu_plan(
     >>> tofu_plan(Path("infra"), var_file=Path("dev.tfvars")).success
     True
     """
+    destination = [f"-out={plan}"] if plan is not None else []
     return run_tofu(
-        ["plan", "-input=false", *_variable_args(var_file)],
+        ["plan", "-input=false", *destination, *_variable_args(var_file)],
         cwd,
         env=_backend_env(backend),
     )
@@ -254,3 +259,16 @@ def tofu_output(
         raise TofuCommandError(msg)
 
     return json.loads(result.stdout)
+
+
+def tofu_apply_saved(cwd: Path, backend: SpacesBackendConfig, plan: Path) -> TofuResult:
+    """Inspect a private binary plan and apply only that file.
+
+    A rejected plan returns a failed result without forwarding its JSON
+    to the caller. For example, a replacement never reaches apply.
+    """
+    env = _backend_env(backend)
+    review = run_tofu(["show", "-json", str(plan)], cwd, env=env)
+    if not review.success or not allows_apply(review.stdout):
+        return TofuResult(False, "", "Plan unreadable or contains unsafe actions", 1)
+    return run_tofu(["apply", "-input=false", str(plan)], cwd, env=env)
