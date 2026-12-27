@@ -1,7 +1,7 @@
 # 3.1.1 prerequisite. Exercise Nile Valley's aggregate render harness
 
-Status: APPROVED. Branch `khufu-3.1.1-render-harness`. This is a living plan.
-Keep the progress, evidence, decisions and recovery instructions current.
+Status: IN PROGRESS. Branch `khufu-3.1.1-render-harness`. This is a living
+plan. Keep the progress, evidence, decisions and recovery instructions current.
 
 ## Purpose / big picture
 
@@ -16,18 +16,20 @@ without contacting a cluster or printing sensitive output.
 
 Work on the test harness and its render-only example. Change no production
 module, provider lock, deployment, chart version, application contract, policy
-rule or estate baseline. Do not introduce the shared fixture here. Preserve the
-example's enabled set and the prohibition on aggregate Valkey. Keep all
-sensitive values protected. Never remove sensitivity, dump manifests to a
-terminal or log command arguments that can carry credentials. Use only dummy
-inputs, local state and private temporary directories. Do not use a cluster,
-live Vault service or cloud account.
+semantics or estate baseline. Do not introduce the shared fixture here.
+Preserve the example's enabled set and the prohibition on aggregate Valkey.
+Keep all sensitive values protected. Never remove sensitivity, dump manifests
+to a terminal or log command arguments that can carry credentials. Use only
+dummy inputs, local state and private temporary directories. Do not use a
+cluster, live Vault service or cloud account.
 
 ## Tolerances (exception triggers)
 
 Limit the repair to `infra/modules/platform_render/tests`, the full render
-example under that module and directly relevant developer documentation. Reuse
-the existing Terratest and testutil packages. Escalate a need for a production
+example under that module and directly relevant developer documentation. The
+approved exception covers syntax only in
+`infra/modules/platform_render/policy/outputs/manifest_counts.rego`. Reuse the
+existing Terratest and testutil packages. Escalate a need for a production
 change, a new dependency, a broader shared helper or a change to the policy
 contract. Record the first unrelated failure separately and continue
 independent checks. A failure to meet an obligation remains open.
@@ -50,8 +52,10 @@ assertions, skipped cases and policy loader failures are blockers.
 
 - [x] 2026-12-27 18:36 UTC. Confirmed the branch points to PR 185 and
   reconciled earlier scratch findings with the example and test sources.
-- [ ] EP-M1. Reproduce the baseline failure and restore the example workspace.
-- [ ] EP-M2. Exercise real rendering, validation, counts and policy safely.
+- [x] 2026-12-27 18:41 UTC. EP-M1 reproduced the missing sibling failure
+  and restored the example workspace.
+- [x] 2026-12-27 18:47 UTC. EP-M2 exercised rendering, validation, counts
+  and policy using private inputs and outputs.
 - [ ] EP-M3. Record controls, gates and the exact tested source.
 
 ## Surprises & discoveries
@@ -64,6 +68,12 @@ references. Supplying test-only references then uncovered two sensitive output
 errors. These observations guide the reproduction. They do not establish a
 passing result on this branch.
 
+On the planning checkpoint `2801e62981456388a6531d1425d7f1ad4a46b67a`, the
+focused positive render test failed at initialization with unreadable module
+directories. With Open Policy Agent 0.64.1, the existing count policy would not
+parse. Adding the version import alone revealed that `keys` was undefined. A
+policy loader failure cannot prove a denial.
+
 ## Decision log
 
 Keep the full example as the entry point. Its wrapper and the child module
@@ -72,10 +82,42 @@ the supplied feature switches. Reuse the repository's existing private-copy
 mechanism with a relative source root. Coordinate with the next fixture PR so
 it preserves the sibling modules while adding the fixture bytes.
 
+The lead approved a syntax-only policy correction. Import Rego v1 and sum a
+list of map values so equal contributions are counted separately. Preserve the
+namespace, inequality and denial message. Use the existing locked YAML library
+directly for the two ExternalSecret reference checks.
+
+Keep Terratest's private copy and environment helpers. Invoke OpenTofu with a
+quiet subprocess to prevent command and payload logging. Generated JSON inputs
+use mode 0600 in the private example directory with mode 0700. Read the output
+metadata before decoding values. Supply only the two count fields to conftest
+and require its structured result.
+
 ## Outcomes & retrospective
 
-Pending implementation. Record the original failure, changed behaviour,
-remaining limitations and final revision here before completion.
+Focused tests used Go 1.26.10, OpenTofu 1.13.2 and conftest with Open Policy
+Agent 0.64.1. Run the following selections from
+`infra/modules/platform_render/tests`. Each command must exit zero with no
+skips. Retain only the names and statuses from the JSON event stream.
+
+```sh
+go test -p 1 -parallel 1 -json -count=1 -timeout 8m \
+  -run '^(TestRejectMalformedModuleCounts|TestPlatformRenderModuleInputValidation)$' .
+go test -p 1 -parallel 1 -json -count=1 -timeout 8m -run '^TestPlatformRenderModule(RendersManifests|OutputPolicy)$' .
+```
+
+All nine invalid input cases matched structured validation errors. The positive
+render checked the actual CNPG references and found the generated canary in the
+expected Secret and nowhere in diagnostics. The focused validation, ingress,
+endpoint, path, disabled-module and null Vault cases passed. The count mutation
+failed the equality check as intended. The policy accepted two contributions of
+two with a total of four and rejected a total of two with the exact expected
+denial. The real count projection also passed and changing its total by one
+triggered the expected denial.
+
+The [developer guide](../developers-guide.md#aggregate-render-tests) records
+the private workspace and diagnostic rules. The full candidate gates, exact
+landing revision and downstream fixture integration are pending.
 
 ## Context and orientation
 
@@ -218,3 +260,6 @@ published API or deployment depends on this harness repair.
 revealed independent aggregate test defects on the proposed base. Review added
 explicit null inputs, per-reference checks and sensitivity metadata assertions
 to prevent vacuous success.
+
+2026-12-27. Recorded the approved syntax exception, red controls and focused
+render evidence. Full gates remain with the designated gate runner.
