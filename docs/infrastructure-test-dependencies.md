@@ -37,3 +37,24 @@ If the script reports a missing dependency, install the binary via the system
 package manager or follow the instructions in the tool's official
 documentation. After installation, rerun `make check-test-deps` to confirm that
 the environment satisfies the version constraints.
+
+## DOKS lifecycle against DigitalPuddle
+
+Run `make test-doks-simulator` with Git, tar, Bash, Bun, OpenTofu, curl and jq.
+The test fetches a pinned DigitalPuddle revision and the locked provider. It
+uses a loopback endpoint and a synthetic token. No DigitalOcean account or
+remote state is required. The test copies the module into a temporary root and
+relaxes destruction protection only there.
+
+The provider creates a cluster, reads credentials, plans again with no changes
+and destroys the cluster. The test checks the kubeconfig endpoint, worker
+journal and leak report. The default fixture has no Kubernetes API. For a live
+Ready node check, run the following with kind, kubectl and rootless Podman in a
+systemd user session with cgroup delegation.
+
+```sh
+DOKS_DRIVER=kind make test-doks-simulator
+```
+
+This opt-in test needs network access for dependencies. It runs separately from
+the offline script suite and from cloud-backed infrastructure tests.

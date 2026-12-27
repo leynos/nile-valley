@@ -199,6 +199,10 @@ conftest:
 tofu:
 	$(call ensure_tool,tofu)
 
+.PHONY: test-doks-simulator
+test-doks-simulator:
+	bash scripts/test-doks-simulator.sh
+
 doks-test:
 	tofu fmt -check infra/modules/doks
 	tofu -chdir=infra/modules/doks/examples/basic init
