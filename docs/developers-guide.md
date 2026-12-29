@@ -83,6 +83,55 @@ whenever there is one, and skip while there is none. They are not something to
 reinstate later: a rule file added without them would be validated by nothing,
 which is how the removed one survived.
 
+## Shared database fixtures
+
+Nile Valley owns the baseline for the CloudNativePG Cluster and Hyperspike
+Valkey resource. Run `make validate-shared-fixtures` before using the modules.
+The CI step **Validate shared platform fixtures** runs after uv setup and
+before infrastructure linting. The CNPG, Valkey and platform render Make
+targets also depend on validation. A failure reports a source error or a JSON
+pointer within the reviewed contract. Check the indicated field locally. Do not
+paste credential material into a report.
+
+The source is [shared-fixtures.json](../fixtures/platform/shared-fixtures.json)
+with a [Draft 2020-12 schema](../fixtures/platform/shared-fixtures.schema.json).
+Version 1.0.0 describes one approved set of module defaults. Each entry
+contains an operator chart repository, name and version, plus the default
+Kubernetes object without management labels. Valkey carries the name and key of
+a Secret. Never add Secret contents, inline passwords or private keys.
+
+OpenTofu reads the bundle relative to each module. Keep the `fixtures/platform`
+directory alongside `infra` in a checkout or private test copy. The modules
+take their resource identity, fixed spec flags and default PostGIS statements
+from the bundle. Deployment-specific variable overrides retain precedence for
+fields such as namespace, storage and replica count. OpenTofu input defaults
+must be literals. The validator uses python-hcl2 to compare those declarations
+with the baseline and jsonschema to enforce closed objects and typed values.
+The Valkey module is tested independently because the aggregate platform module
+still excludes it.
+
+Run `make shared-fixture-render-test` to compare both rendered YAML resources
+and their chart inputs with the bundle. The test needs OpenTofu and access to
+its provider packages. It copies HCL sources and the bundle to temporary
+directories, initializes without a backend and uses the console in render mode.
+It never deploys a resource. Its negative control alters only a private copy to
+prove that the local file supplies the resource kind. Use the same repository
+layout for new Terratest examples with `testutil.SetupFixtureTerraform`.
+
+When revising the baseline, review the schema, source defaults, rendered
+objects and consumer compatibility together. Update the reviewed schema digest
+in `scripts/validate_shared_fixtures.py` and rerun both checks. The receipts
+cover the exact bytes of each document. Encode compact UTF-8 JSON with keys
+sorted by Unicode code point, literal non-ASCII characters, comma and colon
+separators, no byte-order mark and no final newline. Reject duplicate keys,
+floating-point numbers and non-finite quantities.
+
+Record the merged Git revision and both SHA-256 digests. Khufu vendors the
+reviewed bytes and pins its own copy without network discovery. Nile Valley
+does not fetch data from Khufu. Source publication alone does not promote an
+estate baseline or publish a registry release. Coordinate those operations
+separately with the estate owner.
+
 ## Gate recipes
 
 `SHELL := bash` is the only shell setting in the `Makefile`: there is no
@@ -228,6 +277,24 @@ the containerized run is left to the ladder described in
 forbidden recipe shape work rather than removing it, weakening the contract,
 and it would change the meaning of every existing recipe line at once. The
 mechanism this repository relies on is one command per line.
+
+## Aggregate render tests
+
+Run `make platform-render-test` with Go, OpenTofu and conftest available. The
+Terratest harness copies the sibling modules into a private workspace and
+invokes `infra/modules/platform_render/examples/full` locally. The example
+enables Traefik, cert-manager, ExternalDNS, Vault External Secrets Operator and
+CloudNativePG by default. It forwards each feature flag to the aggregate
+module, which still rejects Valkey.
+
+Use distinct synthetic paths for `cnpg_superuser_vault_path` and
+`cnpg_app_vault_path` when Vault and CloudNativePG are enabled together. The
+disabled Vault test supplies explicit null connection inputs. The harness
+writes inputs to a private JSON file and reads sensitive outputs in memory.
+Keep the merged manifests and both count outputs sensitive. Only the counts
+reach conftest. Never print the plan, raw output JSON, generated AppRole values
+or state when diagnosing a failure. The harness uses fresh workspaces and needs
+no live Vault or Kubernetes access.
 
 ## The documented-example gate
 

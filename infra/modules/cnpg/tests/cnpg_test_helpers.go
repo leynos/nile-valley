@@ -110,7 +110,7 @@ func renderVarsWithESO(t *testing.T) map[string]interface{} {
 
 func setup(t *testing.T, vars map[string]interface{}) (string, *terraform.Options) {
 	t.Helper()
-	return testutil.SetupTerraform(t, testutil.TerraformConfig{
+	return testutil.SetupFixtureTerraform(t, testutil.TerraformConfig{
 		SourceRootRel: "..",
 		TfSubDir:      "examples/basic",
 		Vars:          vars,
@@ -119,7 +119,7 @@ func setup(t *testing.T, vars map[string]interface{}) (string, *terraform.Option
 
 func setupRender(t *testing.T, vars map[string]interface{}) (string, *terraform.Options) {
 	t.Helper()
-	return testutil.SetupTerraform(t, testutil.TerraformConfig{
+	return testutil.SetupFixtureTerraform(t, testutil.TerraformConfig{
 		SourceRootRel: "..",
 		TfSubDir:      "examples/render",
 		Vars:          vars,

@@ -87,7 +87,7 @@ provider "kubernetes" {
 }
 
 provider "helm" {
-  kubernetes {
+  kubernetes = {
     config_path = var.kubeconfig_path != null ? trimspace(var.kubeconfig_path) : null
   }
 }

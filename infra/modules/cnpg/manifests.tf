@@ -75,8 +75,8 @@ locals {
 
   # CNPG Cluster resource
   cluster_manifest = {
-    apiVersion = "postgresql.cnpg.io/v1"
-    kind       = "Cluster"
+    apiVersion = local.fixture.apiVersion
+    kind       = local.fixture.kind
     metadata = {
       name      = local.cluster_name
       namespace = local.cluster_namespace
@@ -88,7 +88,7 @@ locals {
         imageName             = local.image_name
         primaryUpdateStrategy = local.primary_update_strategy
         primaryUpdateMethod   = local.primary_update_method
-        enableSuperuserAccess = true
+        enableSuperuserAccess = local.fixture.spec.enableSuperuserAccess
 
         storage = {
           size         = local.storage_size

@@ -12,6 +12,9 @@
 
 ## Infrastructure modules and patterns
 
+- [Shared database fixtures](developers-guide.md#shared-database-fixtures) –
+  validate the CNPG and Valkey baseline before rendering. *Audience: platform
+  engineers and consumer maintainers.*
 - [DOKS OpenTofu module design](doks-module-design.md) – design decisions for
   the DigitalOcean Kubernetes module. *Audience: infrastructure developers.*
 - [FluxCD OpenTofu module design](fluxcd-module-design.md) – design decisions

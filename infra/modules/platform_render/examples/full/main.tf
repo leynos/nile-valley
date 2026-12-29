@@ -80,13 +80,16 @@ module "platform" {
   vault_approle_role_id   = var.vault_approle_role_id
   vault_approle_secret_id = var.vault_approle_secret_id
 
+  cnpg_superuser_vault_path = var.cnpg_superuser_vault_path
+  cnpg_app_vault_path       = var.cnpg_app_vault_path
+
   # Enable platform modules (valkey stays disabled by default in this example).
-  traefik_enabled      = true
-  cert_manager_enabled = true
-  external_dns_enabled = true
-  vault_eso_enabled    = true
-  cnpg_enabled         = true
-  valkey_enabled       = false
+  traefik_enabled      = var.traefik_enabled
+  cert_manager_enabled = var.cert_manager_enabled
+  external_dns_enabled = var.external_dns_enabled
+  vault_eso_enabled    = var.vault_eso_enabled
+  cnpg_enabled         = var.cnpg_enabled
+  valkey_enabled       = var.valkey_enabled
 }
 
 output "rendered_manifests" {
@@ -98,11 +101,13 @@ output "rendered_manifests" {
 output "manifest_count" {
   description = "Total number of rendered manifests"
   value       = module.platform.manifest_count
+  sensitive   = true
 }
 
 output "manifest_counts_by_module" {
   description = "Manifest counts grouped by module"
   value       = module.platform.manifest_counts_by_module
+  sensitive   = true
 }
 
 output "enabled_modules" {

@@ -57,7 +57,7 @@ deny contains msg if {
 	object.get(service, "type", "") == "LoadBalancer"
 	spec := object.get(service, "spec", {})
 	external_traffic_policy := object.get(spec, "externalTrafficPolicy", "")
-	not is_string(external_traffic_policy) or trim_space(external_traffic_policy) == ""
+	not nonblank_policy(external_traffic_policy)
 	msg := "Traefik HelmRelease LoadBalancer service must set service.spec.externalTrafficPolicy"
 }
 
@@ -79,4 +79,9 @@ warn contains msg if {
 	startswith(url, "http://")
 	metadata := object.get(doc, "metadata", {})
 	msg := sprintf("HelmRepository %s should use an https:// URL", [object.get(metadata, "name", "<unknown>")])
+}
+
+nonblank_policy(value) if {
+	is_string(value)
+	trim_space(value) != ""
 }

@@ -32,13 +32,10 @@ resource "helm_release" "cnpg_operator" {
   wait       = var.helm_wait
   timeout    = local.helm_timeout
 
-  dynamic "set" {
-    for_each = local.merged_helm_values_map
-    content {
-      name  = set.key
-      value = set.value
-    }
-  }
+  set = [for name, value in local.merged_helm_values_map : {
+    name  = name
+    value = value
+  }]
 
   depends_on = [kubernetes_namespace.operator]
 }

@@ -137,10 +137,20 @@ lint-infra:
 
 test: scripts-test
 
+.PHONY: validate-shared-fixtures
+validate-shared-fixtures: ## Validate both platform fixtures before rendering
+	$(UV) run scripts/validate_shared_fixtures.py
+
+.PHONY: shared-fixture-render-test
+shared-fixture-render-test: validate-shared-fixtures ## Compare actual OpenTofu outputs
+	$(UV) run --with pytest --with plumbum --with "jsonschema==4.26.0" --with "python-hcl2==7.3.1" \
+		python -m pytest -q scripts/tests/shared_fixture_render.py
+
 scripts-test:
 	$(call ensure_tool,uv)
 	uv run \
 		--with pytest \
+		--with "jsonschema==4.26.0" --with "python-hcl2==7.3.1" \
 		--with plumbum \
 		--with cyclopts \
 		--with pyyaml \
@@ -358,26 +368,26 @@ vault-eso-policy: conftest tofu
 	$(UV) run scripts/tofu_plan_policy.py --module vault-eso
 
 .PHONY: cnpg-test
-cnpg-test: ## Run CNPG module Terratest suite
+cnpg-test: validate-shared-fixtures ## Run CNPG module Terratest suite
 	@echo "Running CNPG module tests..."
 	cd infra/modules/cnpg/tests && go test -v -timeout 30m ./...
 
 .PHONY: cnpg-policy
-cnpg-policy: ## Run CNPG render policy checks
+cnpg-policy: validate-shared-fixtures ## Run CNPG render policy checks
 	@echo "Running CNPG render policy checks..."
 	./scripts/cnpg-render-policy.sh
 
 .PHONY: valkey-test
-valkey-test: ## Run Valkey module Terratest suite
+valkey-test: validate-shared-fixtures ## Run Valkey module Terratest suite
 	@echo "Running Valkey module tests..."
 	cd infra/modules/valkey/tests && $(GO_TEST_ENV) go test -v -timeout 30m ./...
 
 .PHONY: valkey-policy
-valkey-policy: ## Run Valkey render policy checks
+valkey-policy: validate-shared-fixtures ## Run Valkey render policy checks
 	@echo "Running Valkey render policy checks..."
 	./scripts/valkey-render-policy.sh
 
 .PHONY: platform-render-test
-platform-render-test: ## Run platform_render module Terratest suite
+platform-render-test: validate-shared-fixtures ## Run platform_render module Terratest suite
 	@echo "Running platform_render module tests..."
 	cd infra/modules/platform_render/tests && $(GO_TEST_ENV) go test -v -timeout 30m ./...

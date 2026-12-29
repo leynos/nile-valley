@@ -1,10 +1,10 @@
 # 3.1.1. Define and validate the shared database fixture specification
 
-Status: APPROVED. This task gives Nile Valley one typed source for the estate's
-shared CNPG and Hyperspike Valkey fixture resources. Success is observable when
-deterministic JSON is validated in Nile Valley CI and Nile Valley's existing
-render paths derive the corresponding Kubernetes resources from that same local
-artefact.
+Status: IN PROGRESS. This task gives Nile Valley one typed source for the
+estate's shared CNPG and Hyperspike Valkey fixture resources. Success is
+observable when deterministic JSON is validated in Nile Valley CI and Nile
+Valley's existing render paths derive the corresponding Kubernetes resources
+from that same local artefact.
 
 ## Scope and governing decisions
 
@@ -226,3 +226,170 @@ traceability, pre/post render baseline evidence, test commands and results, and
 CI check name. State separately whether estate promotion or registry release
 has occurred, and do not imply either from the merged source revision. Do not
 record credentials or unbounded logs.
+
+## M1 and M2 evidence
+
+The source revision was `305032db6c0380304f8503aef02ea41eb66f5a08`. OpenTofu
+1.13.2 evaluated the unchanged modules in a private archive, in default render
+mode. No cluster, plan or apply was involved. The following command was run
+inside each module with `key=cluster_manifest` for CNPG and
+`key=valkey_cluster_manifest` for Valkey.
+
+```sh
+tofu init -backend=false -input=false -no-color
+chart=local.flux_helmrelease_manifest.spec.chart.spec
+repo=local.flux_helm_repository_manifest.spec.url
+echo "jsonencode({resource=local.$key,chart=$chart,repository=$repo})" | tofu console -no-color
+```
+
+The CNPG provider lock lists Kubernetes 2.25.2 and Helm 2.13.2, incompatible
+with `versions.tf`. The first init exited 1. Running init with `-upgrade` only
+in that private copy resolved Kubernetes 2.38.0 and Helm 3.1.2. Valkey had no
+provider lock and resolved Kubernetes 3.0.1 and Helm 3.1.2. Provider locks do
+not pin charts. Both `variables-core.tf` files at lines 63–104 require exact
+semantic versions. The defaults, the module README inputs, and the rendered
+HelmRelease agree on `cloudnative-pg` 0.26.1 and `valkey-operator` 0.0.60.
+These are chart versions. The aggregate `platform_render/main.tf` excludes
+Valkey due to provider incompatibility, so its own module supplied the Valkey
+evidence.
+
+After decoding the console string, canonical JSON SHA-256 receipts including
+the Flux source reference and Kubernetes labels were as follows.
+
+- CNPG `88298e4c6d5a502aaafb4d8ae4c4333ca838a28538c5ce07b84d7e914d9f93d5`.
+- Valkey `55b0039e66ed4808d3e975eec5bc1819ad9461beeaa431342f8eb7192f34fc82`.
+
+For both modules, omit Flux source references and management labels from the
+shared projection. The module supplies both at render time. The schema fixes
+each typed leaf to the reviewed baseline. Optional branches and caller
+overrides remain module inputs. The following trace uses paths relative to
+`infra/modules/{cnpg,valkey}`. Compare every listed field in the default render
+against the corresponding JSON projection in M3.
+
+| JSON field                                                                    | Existing source                                                    | Type and rendered destination                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `$schema`, `$id`, `schema_version`                                            | This plan, canonical bytes                                         | Contract strings only                                           |
+| `operator.repository`, `chart`, `version`                                     | `variables-core.tf` and `locals.tf` chart settings                 | Strings to HelmRepository URL and HelmRelease chart and version |
+| `resource.apiVersion`, `kind`                                                 | `manifests.tf` cluster declarations                                | GVK strings on Cluster and Valkey                               |
+| `resource.metadata.name`, `namespace`                                         | `variables-cluster.tf` cluster name, `variables-core.tf` namespace | Strings to metadata, subject to caller override                 |
+| `spec.resources` requests and limits                                          | Both `variables-cluster.tf` resource objects                       | CPU and memory quantity strings at the same paths               |
+| CNPG `instances`, `imageName`, `primaryUpdateStrategy`, `primaryUpdateMethod` | `variables-cluster.tf` lines 17–39 and 102–125                     | Instance count integer and three strings to Cluster spec        |
+| CNPG `storage`                                                                | `variables-cluster.tf` lines 40–64                                 | Size quantity and storage class strings                         |
+| CNPG `bootstrap.initdb`                                                       | `variables-cluster.tf` lines 65–101 and `locals.tf` PostGIS SQL    | Database and owner strings, ordered SQL string list             |
+| CNPG `enableSuperuserAccess`                                                  | `manifests.tf` cluster spec                                        | Boolean to Cluster spec                                         |
+| Valkey `nodes`, `replicas`, `clusterDomain`                                   | `variables-cluster.tf` lines 17–51                                 | Two integer counts and DNS suffix string                        |
+| Valkey `storage`                                                              | `variables-cluster.tf` lines 52–83                                 | Requested storage quantity and class name strings               |
+| Valkey `anonymousAuth`, `servicePassword`                                     | `variables-credentials.tf` lines 1–34                              | Boolean and Secret name and key strings only                    |
+| Valkey `prometheus`, `serviceMonitor`                                         | `variables-cluster.tf` lines 154–167                               | Monitoring flags in Valkey spec                                 |
+| Valkey `volumePermissions`, `tls`                                             | `manifests.tf` lines 93–94, `variables-tls.tf`                     | Booleans in Valkey spec                                         |
+
+The validator uses jsonschema 4.26.0 for Draft 2020-12. Verify the reviewed
+schema digest before evaluating any references. Both documents must round trip
+byte for byte. The focused run used Python 3.13.13 and the following commands.
+
+```sh
+uv run --python 3.13 --with pytest --with jsonschema==4.26.0 --with hypothesis \
+  python -m pytest -q scripts/tests/test_shared_fixtures.py
+uv run --offline --python 3.13 scripts/validate_shared_fixtures.py
+```
+
+All 32 cases passed. The validator exited zero and emitted these SHA-256
+receipts for the unmerged working tree.
+
+- Bundle `9f9838fcb5d4e722a463179e6e587ce7b3919065985eb509574163176341d25b`.
+- Schema `b4961b6de12eae9bfab1c052c3e542be3e544d5c81f16999e51e5f06650cb79d`.
+
+No publication or estate promotion has taken place.
+
+## M3 through M5 evidence
+
+The modules now read the exact bundle relative to `path.module`. They take the
+API version, kind, fixed flags and PostGIS bootstrap statements from the shared
+projection. OpenTofu variable defaults require literal values. Keep the
+existing public validation and override behaviour, compare the declared
+defaults with the bundle using python-hcl2 7.3.1 and compare complete default
+objects separately. Terratest stages the bytes under a private repository
+layout, including sibling modules for the aggregate renderer.
+
+The default console receipts matched M1 byte for byte after the switch. The
+following non-default console cases also matched their pre-change receipts.
+Pass each assignment using `-var=key=value` to the M1 console command. Both
+cases used `cluster_name=fixture-override`, `chart_version=1.2.3` and
+`storage_size=9Gi`.
+
+- CNPG with `postgis_enabled=false`, `instances=1` and `database_name=example`
+  produced `673b6f1120a62fc94924bd20008945cfa2c7e064bb1fa6f8026e4339b032ea01`.
+- Valkey with `anonymous_auth=true`, `persistence_enabled=false`, `replicas=2`,
+  `tls_enabled=true` and `cert_issuer_name=issuer` produced
+  `55ff277f0b770ca8a0c3351636715b1dcee3457c67b8194de32a871edd8b7948`.
+
+The named CI step **Validate shared platform fixtures** and the local render
+targets run `make validate-shared-fixtures`. The updated focused pytest command
+adds `--with python-hcl2==7.3.1` to the M2 invocation. All 34 cases passed,
+including changing each module chart pin independently. In a private copy,
+adding a generated unknown password field to Valkey caused the validator to
+exit 1 and Make to exit 2 at `/valkey/resource/spec` without executing the
+dependent test or echoing the field value.
+
+Both cases of `make shared-fixture-render-test` passed. The first prototype
+tried to decode the sensitive manifests map and received only the OpenTofu
+sensitivity marker. The final comparison runs entirely inside the console and
+returns a Boolean. Each test checks the actual decoded resource YAML and chart
+inputs, then changes only the private kind to prove the renderer reads the
+bundle. These fresh HCL copies resolve providers without a backend. The
+[developers' guide](../developers-guide.md#shared-database-fixtures) documents
+the operator check and digest handoff.
+
+The original CNPG example lock blocked `TestCNPGModuleRenderOutputs` during
+provider resolution. A disposable archive of staged tree
+`e81260a3dcd6bbc79b5934bd199d401eb4cf04bf` plus the exact diff from
+`76358ed078161596d0ebfe58166b5e3a484d1331` to PR 185 head
+`30cff27b5299b9b8bb9da0ce91684f9e46e7785b` passed both
+`TestCNPGModuleRenderOutputs` and `TestValkeyModuleRenderOutputs`. Run
+`go test -p 1 -count=1 -timeout 8m -run "^$name$" .` inside the respective
+module test directories. These are isolated render examples. No production
+state, provider lock or shared worktree ancestry was changed. Full gates,
+hosted CI and the merged revision remain pending.
+
+A second private copy of staged tree `a840e98d8ca65b0bf0c68c2eb779c769803f08f4`
+plus the same PR 185 diff passed both named render tests and
+`TestPlatformRenderModuleValidate` after copying the aggregate module with its
+siblings. The additional `TestPlatformRenderModuleRendersManifests` failed
+because the full example hardcodes six feature flags supplied by the test.
+Exposing those inputs in scratch uncovered missing CNPG Vault path references.
+Supplying test-only references then exposed two sensitive output errors. These
+aggregate harness repairs remain a separate prerequisite. The direct module
+comparisons passed independently and do not establish aggregate acceptance.
+
+## Integration with the render harness
+
+On 27 December 2026 the fixture branch retained the planning revision
+`305032db6c0380304f8503aef02ea41eb66f5a08` and integrated the published harness
+revision `0cc2ee22f038c6823ed50f7a406d2305b8293c20`. Its example already
+forwards the flags and keeps sensitive output protected. The aggregate render
+test first failed with the old workspace copy. Switching the new
+`render_workspace_test.go` setup to the private fixture helper preserved the
+module siblings and the exact local bundle together.
+
+On combined tree `883aa2ac9f38e2c21c3c5376f67cf6ee53fa7c66`, the 34 focused
+Python cases and both `make shared-fixture-render-test` comparisons passed. The
+following focused commands also passed. All five named tests ran, including the
+aggregate render that was previously blocked.
+
+```sh
+set -o pipefail
+render_case() {
+  go test -p 1 -parallel 1 -json -count=1 -timeout 8m -run "$1" . |
+    jq -Rr 'fromjson? | select(.Action=="pass" or .Action=="skip" or .Action=="fail") | [.Action,.Test] | @tsv'
+}
+cd infra/modules/platform_render/tests
+render_case '^TestPlatformRenderModule(RendersManifests|VaultOptionalWhenEsoDisabled|OutputPolicy)$'
+cd ../../cnpg/tests
+render_case '^TestCNPGModuleRenderOutputs$'
+cd ../../valkey/tests
+render_case '^TestValkeyModuleRenderOutputs$'
+```
+
+Filter each JSON event stream to test names and final statuses before logging
+it. Never retain raw OpenTofu output. Both source digests remain unchanged.
+Full candidate gates and hosted acceptance remain pending.
