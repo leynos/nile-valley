@@ -539,3 +539,23 @@ then the M2 gates. Record counts and teardown. Keep production pins, cluster
 apply, publication and promotion outside this test amendment. Revert the
 controls together if they cannot protect generated input and retain the
 qualification gap explicitly.
+
+### M3 credential control receipt
+
+The two new console cases used private disposable module trees, generated
+payloads in mode 0600 input files and isolated homes. They started OpenTofu
+with an empty inherited environment and explicit executable path. The probe
+checked the rendered resource and Secret identities and required each key to
+match in string data or once-encoded data. Counting both representations over
+the complete manifest map required exactly one occurrence per payload.
+
+The missing-leaf copy failed the presence predicate for each module. Four CNPG
+and two Valkey copies leaked one raw or encoded payload apiece into the shared
+resource. All six failed isolation. Both console processes exited successfully
+with the exact expected boolean vectors and empty diagnostics. The tests
+verified both private directories were absent after cleanup. No provider apply,
+live credentials or cluster were involved.
+
+The preceding focused command passed 44 cases in 14.83 seconds with CPython
+3.13, including the two original comparisons. Scoped Ruff passed and CodeScene
+rated the test module 10.00. The full repository gates remain separate.

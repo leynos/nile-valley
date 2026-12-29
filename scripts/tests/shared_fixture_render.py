@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import secrets
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -51,15 +53,8 @@ def _matches(module: Path, manifest: str, canary: str, field: str) -> bool:
     return stdout.strip() == "true"
 
 
-@pytest.mark.parametrize(
-    ("name", "manifest"),
-    [
-        ("cnpg", "platform/databases/nile-valley-pg-cluster.yaml"),
-        ("valkey", "platform/redis/valkey-cluster.yaml"),
-    ],
-)
-def test_default_render(name: str, manifest: str, tmp_path: Path) -> None:
-    """Check all shared leaves and prove the renderer consumes the local copy."""
+def _stage(name: str, tmp_path: Path) -> tuple[Path, Path]:
+    """Copy just the module and its pinned fixture to a disposable tree."""
     assert fixtures.main() == 0
     source = fixtures.PLATFORM.parents[1] / "infra" / "modules" / name
     module = tmp_path / "infra" / "modules" / name
@@ -69,6 +64,19 @@ def test_default_render(name: str, manifest: str, tmp_path: Path) -> None:
     bundle = tmp_path / "fixtures" / "platform" / "shared-fixtures.json"
     bundle.parent.mkdir(parents=True)
     bundle.write_bytes((fixtures.PLATFORM / bundle.name).read_bytes())
+    return module, bundle
+
+
+@pytest.mark.parametrize(
+    ("name", "manifest"),
+    [
+        ("cnpg", "platform/databases/nile-valley-pg-cluster.yaml"),
+        ("valkey", "platform/redis/valkey-cluster.yaml"),
+    ],
+)
+def test_default_render(name: str, manifest: str, tmp_path: Path) -> None:
+    """Check all shared leaves and prove the renderer consumes the local copy."""
+    module, bundle = _stage(name, tmp_path)
     document = json.loads(bundle.read_bytes())
     canary = "databases/test/" + secrets.token_hex(16)
     field = "app_credentials_vault_path" if name == "cnpg" else "password_vault_path"
@@ -92,3 +100,140 @@ def test_default_render(name: str, manifest: str, tmp_path: Path) -> None:
     document[name]["resource"]["kind"] = canary
     bundle.write_bytes(fixtures.canonical(document))
     assert not _matches(module, manifest, canary, field)
+
+
+# Evaluate in the module so that only predicate results cross the console
+# boundary. Count occurrences as well as checking a particular leaf: a second
+# copy anywhere, even in the approved Secret itself, invalidates isolation.
+_PROBE = """
+locals {
+  probe_original = local.rendered_manifests
+  probe_secret = yamldecode(local.probe_original[local.probe_path])
+  probe_shared = yamldecode(local.probe_original[local.probe_resource])
+  probe_forms = flatten([for value in values(local.probe_values) :
+    [value, base64encode(value)]])
+  probe_identity = [
+    length(distinct(values(local.probe_values))) == length(local.probe_values),
+    local.probe_shared.kind == local.probe_kind,
+    local.probe_shared.metadata.name == local.probe_cluster,
+    local.probe_shared.metadata.namespace == local.probe_namespace,
+    local.probe_secret.apiVersion == "v1",
+    local.probe_secret.kind == "Secret",
+    local.probe_secret.metadata.name == local.probe_name,
+    local.probe_secret.metadata.namespace == local.probe_namespace,
+    length([for yaml in values(local.probe_original) : true if try(
+      yamldecode(yaml).kind == "Secret" &&
+      yamldecode(yaml).metadata.namespace == local.probe_namespace &&
+      yamldecode(yaml).metadata.name == local.probe_name, false)]) == 1
+  ]
+  probe_leaf = [for secret in [
+    local.probe_secret,
+    merge(local.probe_secret, {data = {}, stringData = {}})
+  ] : alltrue([for k,v in local.probe_values :
+    try(secret.stringData[k] == v, false) ||
+    try(secret.data[k] == base64encode(v), false)
+  ])]
+  probe_cases = concat([local.probe_original], [for candidate in local.probe_forms :
+    merge(local.probe_original, {
+      (local.probe_resource) = yamlencode(merge(local.probe_shared, {leak = candidate}))
+    })
+  ])
+  probe_isolated = [for manifests in local.probe_cases :
+    alltrue([for v in values(local.probe_values) :
+      sum([for form in [v, base64encode(v)] :
+        length(split(form, jsonencode(manifests))) - 1
+      ]) == 1
+    ])
+  ]
+  probe_result = concat([alltrue(local.probe_identity)], local.probe_leaf, local.probe_isolated)
+}
+"""
+
+
+def _probe_inputs(name: str) -> tuple[dict[str, object], dict[str, str]]:
+    """Supply private inline inputs and independently named Secret keys."""
+    if name == "cnpg":
+        return {
+            "backup_enabled": True,
+            "backup_destination_path": "s3://test-bucket/backups/",
+            "backup_endpoint_url": "https://example.test",
+            "eso_enabled": False,
+        }, {
+            "ACCESS_KEY_ID": "backup_s3_access_key_id",
+            "SECRET_ACCESS_KEY": "backup_s3_secret_access_key",
+        }
+    return {"anonymous_auth": False, "eso_enabled": False}, {
+        "password": "password_inline"
+    }
+
+
+def _credential_probe(name: str, root: Path) -> bool:
+    """Check the approved leaf and every injected fault, returning a bit only."""
+    module, bundle = _stage(name, root)
+    resource = json.loads(bundle.read_bytes())[name]["resource"]
+    variables, fields = _probe_inputs(name)
+    if name == "cnpg":
+        secret = "cnpg-s3-credentials"
+        path = "platform/databases/s3-credentials-secret.yaml"
+        shared = "platform/databases/nile-valley-pg-cluster.yaml"
+    else:
+        secret = "valkey-password"
+        path = "platform/redis/password-secret.yaml"
+        shared = "platform/redis/valkey-cluster.yaml"
+    constants = {
+        "path": path,
+        "resource": shared,
+        "name": secret,
+        "namespace": resource["metadata"]["namespace"],
+        "cluster": resource["metadata"]["name"],
+        "kind": resource["kind"],
+    }
+    settings = [f"probe_{k} = {json.dumps(v)}" for k, v in constants.items()]
+    bindings = ", ".join(f"{key} = var.{field}" for key, field in fields.items())
+    settings.append(f"probe_values = {{{bindings}}}")
+    (module / "probe.tf").write_text(
+        "locals {\n" + "\n".join(settings) + "\n}\n" + _PROBE
+    )
+    return _run_probe(module, root, variables, fields)
+
+
+def _run_probe(
+    module: Path, root: Path, variables: dict[str, object], fields: dict[str, str]
+) -> bool:
+    """Accept only the complete expected boolean vector and empty diagnostics."""
+    command = local["env"][
+        "-i", "PATH=/usr/bin:/bin", f"HOME={root}", f"TMPDIR={root}", "tofu"
+    ]
+    with local.cwd(str(module)):
+        status, _, _ = command["init", "-backend=false", "-input=false"].run(
+            retcode=None
+        )
+        if status:
+            return False
+        for field in fields.values():
+            variables[field] = secrets.token_hex(24)
+        with (module / "control.auto.tfvars.json").open("x") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            json.dump(variables, stream)
+        variables.clear()
+        console = (
+            command["console", "-no-color"]
+            << "nonsensitive(jsonencode(local.probe_result))\n"
+        )
+        status, stdout, stderr = console.run(retcode=None)
+    expected = [True, True, False, True] + [False] * (2 * len(fields))
+    return (
+        status == 0
+        and not stderr
+        and stdout.strip() == json.dumps(json.dumps(expected, separators=(",", ":")))
+    )
+
+
+@pytest.mark.parametrize("name", ["cnpg", "valkey"])
+def test_credential_isolation(name: str, tmp_path: Path) -> None:
+    """Only intended Secret leaves may contain generated credential payloads."""
+    with tempfile.TemporaryDirectory(dir=tmp_path) as directory:
+        root = Path(directory)
+        passed = _credential_probe(name, root)
+    assert not root.exists(), "Private probe workspace survived teardown"
+    assert passed, "Credential render or isolation control failed"
