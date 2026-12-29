@@ -482,3 +482,33 @@ production chart pins or merged bundle have been verified.
 This revision incorporates PR 212's documentation update at `8d10643`.
 Assessment 8175729086 confirmed the Valkey workspace repair. The remaining
 qualification needs authoritative deployment inputs for both charts.
+
+## Production rendering guard and private reference controls
+
+Assessment 8175993350 identified a path that could run OpenTofu before
+validating the shared fixture. The invalid-bundle case initially called both
+stubbed commands and failed its refusal assertion. The renderer now validates
+the bundle, schema and module defaults from its own module root before creating
+the variables directory. Its script metadata pins the same two validator
+dependencies as the existing fixture command. The valid case still runs
+initialization and rendering. The invalid case requires zero calls and no
+staging directory.
+
+The interoperability guide now anchors the existing relative paths at `infra/`.
+The real tests copy each module under `infra/modules/` alongside the
+repository-relative fixture tree. Each supplies a generated private Vault
+reference and requires OpenTofu to observe it. Only the shared database
+resource is checked for raw and encoded leakage. Console diagnostics and
+comparison output are checked separately. Deliberately copying that reference
+into the fixture kind must fail even though both sides of the comparison read
+the same modified source.
+
+With the M2 dependencies plus Plumbum, Cyclopts and PyYAML, run from the root:
+
+```sh
+python -m pytest -q scripts/tests/test_render_platform_manifests.py \
+  scripts/tests/test_shared_fixtures.py scripts/tests/shared_fixture_render.py
+```
+
+All 42 cases passed on Python 3.13, including both actual OpenTofu comparisons.
+No deployment or authority for production pins follows from these checks.

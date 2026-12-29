@@ -285,6 +285,15 @@ module "valkey" {
 
 ### Threading Vault ESO to workloads
 
+Run this example from the Nile Valley `infra/` directory, where `./modules`
+contains the three modules below. Preserve the repository layout when copying
+or vendoring it. Both database modules read
+`fixtures/platform/shared-fixtures.json` from the repository root, three
+directories above each module. Include the adjacent schema and run
+`make validate-shared-fixtures` at that root before invoking OpenTofu. A
+standalone copy of `modules/` is insufficient. The platform renderer checks the
+same files before creating the variables file or running OpenTofu.
+
 ```hcl
 module "vault_eso" {
   source = "./modules/vault_eso"
