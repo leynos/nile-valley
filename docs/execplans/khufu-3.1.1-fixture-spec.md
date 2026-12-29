@@ -575,3 +575,35 @@ the real OpenTofu binary. The existing credential predicates passed, and the
 private directory was absent after cleanup. The focused command above passed
 all 45 cases in 20.78 seconds on Python 3.13. Scoped Ruff and CodeScene passed.
 Full gates remain separate.
+
+### M3 gate record for the executable selection repair
+
+On 29 December 2026 the following gates passed in order on the candidate
+published as `cb903740cd517d2dc7b0b388c5362574e51d9abd`. The logged tree
+`00d40bee` differs from the committed tree `138b74b4` only in the formatting of
+this plan.
+
+```sh
+export UV_PYTHON=3.12
+make fmt
+make check-fmt
+make lint
+make test
+make platform-render-test
+make markdownlint
+make nixie
+make spelling
+```
+
+Local pytest collected 737 cases. Of these, 734 passed and three skipped
+because the optional CodeScene rules file was absent. The skipped checks cover
+its schema, justifications and glob matches. The platform render gate validated
+the shared fixtures and passed the Go suite. Markdown lint checked 56 files
+with no errors. Diagram and spelling checks passed. Hosted build 52491519770
+passed separately with 700 Python cases passing and 37 skipped. The 45 focused
+OpenTofu cases above provide independent local evidence.
+
+The three Valkey cluster apply cases remain unverified. Chart qualification
+requires approved deployment inputs or release receipts. Record the merged
+source revision and both fixture digests after landing. These checks do not
+establish a published pin or estate adoption.
