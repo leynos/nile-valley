@@ -512,3 +512,30 @@ python -m pytest -q scripts/tests/test_render_platform_manifests.py \
 
 All 42 cases passed on Python 3.13, including both actual OpenTofu comparisons.
 No deployment or authority for production pins follows from these checks.
+
+### M3 credential controls on 29 December 2026
+
+The lead accepts assessment 8176383949. A Vault reference does not exercise a
+credential payload. Preserve the existing default comparisons. Add isolated
+real OpenTofu console cases with ESO disabled. Enable CNPG backups with
+different generated access and secret values. For Valkey use an inline
+generated password with anonymous authentication disabled. Use private
+disposable inputs, no live credentials and no apply.
+
+Require the expected shared resource and exactly one intended Secret by
+namespace, name and kind. Verify each expected key as raw string data or
+once-encoded data. Exempt only the verified leaf from the leak check. Reject
+raw or encoded copies in other keys, metadata, sibling manifests, diagnostics
+or retained evidence. Verify presence and isolation separately on rendered
+manifests. Return only booleans. Use private variables without interpolation.
+Disable inherited tracing, variables and CLI overrides. Isolate state and
+history. Never log the payload even on failure. Clean up on all paths.
+
+The positive case must return true. Modify isolated copies to remove or
+misdirect the expected value and to leak each representation into the shared
+resource. Require false after a successful evaluation for each mutation. A
+command failure proves nothing about detection. Run the focused command above,
+then the M2 gates. Record counts and teardown. Keep production pins, cluster
+apply, publication and promotion outside this test amendment. Revert the
+controls together if they cannot protect generated input and retain the
+qualification gap explicitly.
