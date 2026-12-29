@@ -229,6 +229,24 @@ forbidden recipe shape work rather than removing it, weakening the contract,
 and it would change the meaning of every existing recipe line at once. The
 mechanism this repository relies on is one command per line.
 
+## Aggregate render tests
+
+Run `make platform-render-test` with Go, OpenTofu and conftest available. The
+Terratest harness copies the sibling modules into a private workspace and
+invokes `infra/modules/platform_render/examples/full` locally. The example
+enables Traefik, cert-manager, ExternalDNS, Vault External Secrets Operator and
+CloudNativePG by default. It forwards each feature flag to the aggregate
+module, which still rejects Valkey.
+
+Use distinct synthetic paths for `cnpg_superuser_vault_path` and
+`cnpg_app_vault_path` when Vault and CloudNativePG are enabled together. The
+disabled Vault test supplies explicit null connection inputs. The harness
+writes inputs to a private JSON file and reads sensitive outputs in memory.
+Keep the merged manifests and both count outputs sensitive. Only the counts
+reach conftest. Never print the plan, raw output JSON, generated AppRole values
+or state when diagnosing a failure. The harness uses fresh workspaces and needs
+no live Vault or Kubernetes access.
+
 ## The documented-example gate
 
 Repository policy is that a function's documentation carries an example showing
