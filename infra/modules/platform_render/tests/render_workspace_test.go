@@ -49,10 +49,19 @@ func setup(t *testing.T, vars map[string]any) workspace {
 	t.Helper()
 	_, err := exec.LookPath("tofu")
 	require.NoError(t, err, "OpenTofu is required")
+	// Register before SetupTerraform so this check runs after its cleanup.
+	var example string
+	t.Cleanup(func() {
+		if example != "" {
+			_, err := os.Lstat(example)
+			require.ErrorIs(t, err, os.ErrNotExist, "private render workspace was left behind")
+		}
+	})
 	dir, opts := testutil.SetupTerraform(t, testutil.TerraformConfig{
 		SourceRootRel: "../..",
 		TfSubDir:      "platform_render/examples/full",
 	})
+	example = dir
 	require.NoError(t, os.Chmod(dir, 0700))
 	secret, _ := vars["vault_approle_secret_id"].(string)
 	w := workspace{dir: dir, canary: secret, env: testutil.TerraformEnv(t, opts.EnvVars)}

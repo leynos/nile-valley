@@ -56,7 +56,8 @@ assertions, skipped cases and policy loader failures are blockers.
   and restored the example workspace.
 - [x] 2026-12-27 18:47 UTC. EP-M2 exercised rendering, validation, counts
   and policy using private inputs and outputs.
-- [ ] EP-M3. Record controls, gates and the exact tested source.
+- [x] 2026-12-29 04:33 UTC. EP-M3 reconciled the tested revision, local gates,
+  skips and workspace cleanup for the first implementation.
 
 ## Surprises & discoveries
 
@@ -116,8 +117,18 @@ denial. The real count projection also passed and changing its total by one
 triggered the expected denial.
 
 The [developer guide](../developers-guide.md#aggregate-render-tests) records
-the private workspace and diagnostic rules. The full candidate gates, exact
-landing revision and downstream fixture integration are pending.
+the private workspace and diagnostic rules. The first implementation at
+`0cc2ee22f038c6823ed50f7a406d2305b8293c20` followed planning checkpoint
+`2801e62981456388a6531d1425d7f1ad4a46b67a`. Its recorded local `make fmt`,
+`make check-fmt`, `make lint`, `make test`, `make platform-render-test`,
+`make markdownlint`, `make nixie` and `make spelling` each exited zero. The
+script suite had 695 passes and three skips in `test_codescene_rules.py` for
+the absent optional `.codescene/code-health-rules.json`. All eleven top-level
+aggregate tests and nine validation subcases ran without skips. A separate
+filesystem check confirmed all 18 copied module directories from that run were
+absent. The hosted build and CodeScene passed on that head. Hosted script tests
+do not exercise the aggregate harness. These receipts cover that exact
+revision, with review fixes requiring fresh gates before landing.
 
 ## Context and orientation
 
@@ -263,3 +274,18 @@ to prevent vacuous success.
 
 2026-12-27. Recorded the approved syntax exception, red controls and focused
 render evidence. Full gates remain with the designated gate runner.
+
+2026-12-29. Assessment 8174236272 reproduced two defects. A child process
+exposed a generated marker in a failed reference assertion. Replacing a Traefik
+namespace path with a disabled CNPG namespace left counts consistent and
+incorrectly passed. The child process keeps failure output private and checks
+the diagnostic category and marker absence. The revised tests compare the
+complete reviewed path inventory and exercise omitted feature switches. They
+restore the mutated count and repeat the original check. Each workspace now
+registers a final absence check before the cleanup helper runs.
+
+The focused review run used `go test -p 1 -parallel 1 -v -count=1 -timeout 8m`
+with the two child controls, wrapper defaults, aggregate render, disabled
+features, null Vault inputs, restored counts and output policy selected. All
+eight passed in 48.115 seconds with no skips. All six copied module directories
+were independently confirmed absent afterwards.
