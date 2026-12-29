@@ -559,3 +559,19 @@ live credentials or cluster were involved.
 The preceding focused command passed 44 cases in 14.83 seconds with CPython
 3.13, including the two original comparisons. Scoped Ruff passed and CodeScene
 rated the test module 10.00. The full repository gates remain separate.
+
+### M3 executable selection repair
+
+Assessment 8180784852 identified a difference between the default renderer and
+the isolated credential probes. Before the repair, selecting an executable in a
+private directory outside the system search path failed the new test with
+`Selected executable was bypassed`. The probe now resolves OpenTofu to an
+absolute path before changing directory or clearing the environment.
+
+The selected wrapper recorded exactly `init` and `console`. It required the
+restricted child search path, matching private home and temporary directories,
+and absence of inherited tracing, input and CLI variables. It then delegated to
+the real OpenTofu binary. The existing credential predicates passed, and the
+private directory was absent after cleanup. The focused command above passed
+all 45 cases in 20.78 seconds on Python 3.13. Scoped Ruff and CodeScene passed.
+Full gates remain separate.

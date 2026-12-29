@@ -201,8 +201,10 @@ def _run_probe(
     module: Path, root: Path, variables: dict[str, object], fields: dict[str, str]
 ) -> bool:
     """Accept only the complete expected boolean vector and empty diagnostics."""
+    # Preserve the selected binary while discarding caller variables and tracing.
+    executable = Path(str(local.which("tofu"))).absolute()
     command = local["env"][
-        "-i", "PATH=/usr/bin:/bin", f"HOME={root}", f"TMPDIR={root}", "tofu"
+        "-i", "PATH=/usr/bin:/bin", f"HOME={root}", f"TMPDIR={root}", str(executable)
     ]
     with local.cwd(str(module)):
         status, _, _ = command["init", "-backend=false", "-input=false"].run(
@@ -237,3 +239,35 @@ def test_credential_isolation(name: str, tmp_path: Path) -> None:
         passed = _credential_probe(name, root)
     assert not root.exists(), "Private probe workspace survived teardown"
     assert passed, "Credential render or isolation control failed"
+
+
+def test_selected_executable(tmp_path: Path) -> None:
+    """Both isolated commands must reach the selected out-of-tree executable."""
+    with tempfile.TemporaryDirectory(dir=tmp_path) as directory:
+        root = Path(directory)
+        tools = root / "selected tools"
+        tools.mkdir()
+        (root / "real-tofu").symlink_to(str(local.which("tofu")))
+        wrapper = tools / "tofu"
+        wrapper.write_text(
+            "#!/bin/sh\n"
+            'test "$PATH" = /usr/bin:/bin || exit 21\n'
+            'test "$HOME" = "$TMPDIR" || exit 22\n'
+            'test -z "${TF_LOG+x}${TF_VAR_probe+x}${TF_CLI_ARGS+x}" || exit 23\n'
+            'echo "$1" >> "$HOME/commands"\n'
+            'exec "$HOME/real-tofu" "$@"\n'
+        )
+        wrapper.chmod(0o700)
+        with local.env(
+            PATH=f"{tools}{os.pathsep}{local.env['PATH']}",
+            TF_LOG="OFF",
+            TF_VAR_probe="unwanted",
+            TF_CLI_ARGS="-invalid",
+        ):
+            assert Path(str(local.which("tofu"))) == wrapper
+            passed = _credential_probe("valkey", root)
+        receipt = root / "commands"
+        assert receipt.exists(), "Selected executable was bypassed"
+        assert receipt.read_text().splitlines() == ["init", "console"]
+    assert not root.exists(), "Private probe workspace survived teardown"
+    assert passed, "Selected OpenTofu failed the credential controls"
