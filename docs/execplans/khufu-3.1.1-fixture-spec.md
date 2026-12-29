@@ -459,3 +459,26 @@ render_case '^Test(PlatformRenderModuleRendersManifests|SensitiveReferenceFailur
 ```
 
 All five cases ran without skips. No apply or deployment was attempted.
+
+## Verification after the workspace repair
+
+The earlier missing receipts are superseded for the non-deploying cases. At
+staged tree `b8f174c9`, `make cnpg-test` passed 28 cases including subtests in
+4.288 seconds. The filtered Valkey command above passed 28 cases including
+subtests in 5.712 seconds. Neither run reported a skipped case. The filter
+excluded the Valkey apply cases before selection. They remain unverified.
+
+Integrating the cleanup observer from `bdbce2d` produced `cf87b66`. The
+workspace owner now removes the enclosing repository tree before the observer
+checks absence. All eight local gates passed with Python 3.12. These were
+formatting, format checking, lint, test, platform rendering, Markdown lint,
+Nixie and spelling. The Python suite passed 733 tests with three optional
+CodeScene skips. Platform rendering passed 24 cases including subtests in
+87.752 seconds. The earlier Python 3.14 lint attempt failed to build
+`rustworkx`. The hosted Python 3.14.7 test run separately reported 699 passes
+and 37 skips. Hosted CI did not repeat the local shared fixture comparison. No
+production chart pins or merged bundle have been verified.
+
+This revision incorporates PR 212's documentation update at `8d10643`.
+Assessment 8175729086 confirmed the Valkey workspace repair. The remaining
+qualification needs authoritative deployment inputs for both charts.

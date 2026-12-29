@@ -328,4 +328,14 @@ The focused rerun selected `TestPartialWorkspaceRemoval`,
 `TestPlatformRenderModuleOutputPolicy` with `go test -p 1 -parallel 1 -v`,
 `-count=1` and `-timeout 8m`. All three passed in 9.314 seconds without skips.
 Both real copied roots were independently confirmed absent. The above eight
-full gate receipts apply to `a054ae6` only. Repeat them for this review edit.
+full gate receipts apply to `a054ae6` only. The repeat is recorded below.
+
+The cleanup repair at `bdbce2d` passed all eight gates with Python 3.12. The
+staged tree before formatting was `4feb8537`. Formatting, format checking,
+lint, tests, platform rendering, Markdown lint, Nixie and spelling exited zero.
+The Python suite passed 695 tests. The three skips were confined to the
+optional checks in `scripts/tests/test_codescene_rules.py`. The rendering suite
+passed 24 cases including subtests in 68.274 seconds without skips. These
+included the partial removal control. A separate check found all 19 distinct
+copied module roots absent, including a check for dangling links. The hosted
+build and CodeScene check passed on this revision.
