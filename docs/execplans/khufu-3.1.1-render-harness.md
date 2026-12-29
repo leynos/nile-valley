@@ -1,7 +1,8 @@
 # 3.1.1 prerequisite. Exercise Nile Valley's aggregate render harness
 
-Status: IN PROGRESS. Branch `khufu-3.1.1-render-harness`. This is a living
-plan. Keep the progress, evidence, decisions and recovery instructions current.
+Status: COMPLETE for EP-M1 through EP-M3 at `a054ae6`. Branch
+`khufu-3.1.1-render-harness`. This is a living plan. Keep the progress,
+evidence, decisions and recovery instructions current.
 
 ## Purpose / big picture
 
@@ -128,7 +129,29 @@ aggregate tests and nine validation subcases ran without skips. A separate
 filesystem check confirmed all 18 copied module directories from that run were
 absent. The hosted build and CodeScene passed on that head. Hosted script tests
 do not exercise the aggregate harness. These receipts cover that exact
-revision, with review fixes requiring fresh gates before landing.
+revision. The subsequent review evidence follows.
+
+### Review qualification at a054ae6
+
+The tested base was `30cff27b5299b9b8bb9da0ce91684f9e46e7785b`. Head
+`a054ae6f98bc714b5d6e0e94691c89840c371e46` has tree
+`d37e502d36475505ba7edffe470e1aa0b09bdff5`. The local logs named
+`/tmp/*-nile-valley-khufu-3.1.1-d37e502d.out` recorded the following results.
+
+- `make fmt`, `make check-fmt` and `make lint` exited zero.
+- `make test` exited zero with 695 passes. All three skips were confined
+  to the optional CodeScene configuration checks described above.
+- `make platform-render-test` exited zero with 23 passing cases including
+  subtests and no skips. All 19 distinct copied module roots listed in the log
+  were independently checked for absence after the run.
+- `make markdownlint`, `make nixie` and `make spelling` exited zero.
+
+The
+[hosted build](https://github.com/leynos/nile-valley/actions/runs/52451159432)
+and
+[CodeScene review](https://codescene.io/projects/76630/delta/results/9099811)
+both passed on that exact head. The hosted build covers the scripts suite. The
+aggregate evidence comes from the local run.
 
 ## Context and orientation
 
@@ -289,3 +312,20 @@ with the two child controls, wrapper defaults, aggregate render, disabled
 features, null Vault inputs, restored counts and output policy selected. All
 eight passed in 48.115 seconds with no skips. All six copied module directories
 were independently confirmed absent afterwards.
+
+2026-12-29. Assessment 8174701908 identified that a missing example could mask
+incomplete removal of its parent workspace. An isolated child left a CNPG
+sibling behind and the original assertion accepted that mutation. The new
+observer removes the exact example suffix from the path and checks the entire
+copied module root with `Lstat`. It never deletes anything. The check registers
+before setup so that the last-in, first-out cleanup stack runs the owner first.
+Preserve this order when the separate fixture PR adds its own `t.TempDir` for
+the enclosing repository tree. That owner is responsible for removing its own
+root, including the fixture copy.
+
+The focused rerun selected `TestPartialWorkspaceRemoval`,
+`TestPlatformRenderModuleRendersManifests` and
+`TestPlatformRenderModuleOutputPolicy` with `go test -p 1 -parallel 1 -v`,
+`-count=1` and `-timeout 8m`. All three passed in 9.314 seconds without skips.
+Both real copied roots were independently confirmed absent. The above eight
+full gate receipts apply to `a054ae6` only. Repeat them for this review edit.

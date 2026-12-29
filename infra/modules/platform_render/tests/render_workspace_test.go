@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -43,6 +44,8 @@ func testVars() map[string]any {
 	}
 }
 
+const fullExample = "platform_render/examples/full"
+
 // setup copies the full example and sibling modules, then verifies init
 // separately so a provider failure cannot satisfy a validation case.
 func setup(t *testing.T, vars map[string]any) workspace {
@@ -53,13 +56,12 @@ func setup(t *testing.T, vars map[string]any) workspace {
 	var example string
 	t.Cleanup(func() {
 		if example != "" {
-			_, err := os.Lstat(example)
-			require.ErrorIs(t, err, os.ErrNotExist, "private render workspace was left behind")
+			assertWorkspaceRemoved(t, example)
 		}
 	})
 	dir, opts := testutil.SetupTerraform(t, testutil.TerraformConfig{
 		SourceRootRel: "../..",
-		TfSubDir:      "platform_render/examples/full",
+		TfSubDir:      fullExample,
 	})
 	example = dir
 	require.NoError(t, os.Chmod(dir, 0700))
@@ -164,4 +166,24 @@ func TestRejectMalformedModuleCounts(t *testing.T) {
 		var counts moduleCounts
 		require.Error(t, json.Unmarshal([]byte(raw), &counts))
 	}
+}
+
+// assertWorkspaceRemoved observes cleanup without attempting a second removal.
+func assertWorkspaceRemoved(t *testing.T, example string) {
+	t.Helper()
+	root, ok := strings.CutSuffix(example, string(filepath.Separator)+filepath.FromSlash(fullExample))
+	require.True(t, ok, "unexpected render workspace layout")
+	require.NotEmpty(t, root)
+	_, err := os.Lstat(root)
+	require.ErrorIs(t, err, os.ErrNotExist, "private render workspace was left behind")
+}
+
+func TestPartialWorkspaceRemoval(t *testing.T) {
+	if os.Getenv("NILE_CONTROL") == "" {
+		runFailure(t, t.Name(), rand.Text(), "private render workspace was left behind")
+		return
+	}
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "cnpg"), 0700))
+	assertWorkspaceRemoved(t, filepath.Join(root, fullExample))
 }
