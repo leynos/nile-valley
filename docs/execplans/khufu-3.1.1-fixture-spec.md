@@ -393,3 +393,69 @@ render_case '^TestValkeyModuleRenderOutputs$'
 Filter each JSON event stream to test names and final statuses before logging
 it. Never retain raw OpenTofu output. Both source digests remain unchanged.
 Full candidate gates and hosted acceptance remain pending.
+
+## PR 213 review and qualification limits
+
+Assessment 8174256763 reviewed `f680f88be3ac049dab8512108ce34df84a846fe2` on
+`0cc2ee22f038c6823ed50f7a406d2305b8293c20`. The two module defaults and
+explicit renders above establish candidate chart versions only. CodeGraph's
+chart version references include both modules' variable and resource
+declarations. Neither declaration establishes the active values of the
+deployment inputs. The aggregate excludes Valkey. No authoritative production
+deployment record for either chart has been verified. Compare the exact chart
+names and versions with the approved deployment inputs or operator-provided
+release receipts before qualifying either production pin. Do not infer a
+production mismatch, promote the bundle or record a merged revision from this
+draft.
+
+The retained local logs for the reviewed increment give the following results.
+They predate the workspace repair.
+
+- `make fmt` and `make check-fmt` completed after correcting one formatting
+  difference. The final formatting check reported 56 unchanged files.
+- `make lint` completed. The first Markdown check rejected spelling. The
+  corrected Markdown, spelling and diagram checks completed successfully.
+- `make test` reported 733 passes and three skips in
+  `scripts/tests/test_codescene_rules.py`. A focused rerun with `pytest -q -rs`
+  passed 34 cases and confirmed all three skips at line 555 because
+  `code-health-rules.json` was absent.
+- `make validate-shared-fixtures` reported both recorded digests.
+  `make shared-fixture-render-test` passed two comparisons.
+- `make platform-render-test` passed all 11 top-level Go tests in 31.764 s.
+- `make cnpg-test` and `make valkey-test` have no retained full-suite
+  receipts. Each has a passing focused render test as recorded above. Keep both
+  full suites unverified until their own receipts are available. The three
+  Valkey apply cases require a disposable authorized cluster and kubeconfig.
+  They are outside the non-deploying checks.
+
+The focused workspace regression failed before repair. The example's relative
+lookup reached `/fixtures/platform/shared-fixtures.json` outside the temporary
+module. Using `SetupFixtureTerraform` in `setupApply` now stages the exact
+example under `infra/modules/valkey/examples/basic` with its module and
+byte-identical bundle. The command below passed without initializing a
+provider, using a kubeconfig or applying resources.
+
+```sh
+cd infra/modules/valkey/tests
+go test -p 1 -v -count=1 -run '^TestValkeyFixtureWorkspace$' .
+```
+
+For the non-deploying suite run `make cnpg-test` and
+`GOFLAGS='-p=1 -skip=^TestValkeyModuleApply' make valkey-test` from the
+repository root. Preserve the excluded apply tests as outstanding evidence.
+
+## Updated render harness integration
+
+On 29 December 2026, integrating PR 212 at
+`a054ae6f98bc714b5d6e0e94691c89840c371e46` preserved the fixture-aware
+workspace and the outer cleanup assertion. Register the assertion before calling
+`SetupFixtureTerraform` so Go removes the temporary directory first. The
+combined tree `9a61ae4943197071a539ca77e164cb35d067ec85` passed the Valkey
+workspace command above and four platform render tests. From
+`infra/modules/platform_render/tests`, repeat with the earlier helper.
+
+```sh
+render_case '^Test(PlatformRenderModuleRendersManifests|SensitiveReferenceFailure|StrayDisabledPath|WrapperFeatureDefaults)$'
+```
+
+All five cases ran without skips. No apply or deployment was attempted.

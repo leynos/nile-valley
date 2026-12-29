@@ -43,7 +43,7 @@ func applyVars(t *testing.T, kubeconfigPath string) map[string]interface{} {
 // setupApply creates terraform options for apply-mode example.
 func setupApply(t *testing.T, vars map[string]interface{}) (string, *terraform.Options) {
 	t.Helper()
-	return testutil.SetupTerraform(t, testutil.TerraformConfig{
+	return testutil.SetupFixtureTerraform(t, testutil.TerraformConfig{
 		SourceRootRel: "..",
 		TfSubDir:      "examples/basic",
 		Vars:          vars,

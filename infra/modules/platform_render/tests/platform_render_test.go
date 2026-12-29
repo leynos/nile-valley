@@ -3,6 +3,7 @@ package tests
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,7 +45,8 @@ func assertContributions(t *testing.T, vars map[string]any, outputs map[string]o
 		}
 	}
 	require.ElementsMatch(t, enabled, value[[]string](t, outputs, "enabled_modules"))
-	require.Equal(t, len(manifests), total)
+	require.True(t, len(manifests) == total, "incorrect manifest total")
+	assertInventory(t, vars, manifests, counts)
 }
 
 func TestPlatformRenderModuleRendersManifests(t *testing.T) {
@@ -73,14 +75,15 @@ func checkReferences(t *testing.T, manifest string, path any) {
 		}
 	}
 	require.True(t, yaml.Unmarshal([]byte(manifest), &secret) == nil, "invalid ExternalSecret YAML")
-	require.Equal(t, "ExternalSecret", secret.Kind)
+	require.True(t, secret.Kind == "ExternalSecret", "invalid ExternalSecret kind")
 	var keys []string
 	for _, field := range secret.Spec.Data {
 		require.True(t, field.RemoteRef.Key == path, "unexpected Vault path")
-		require.Equal(t, field.SecretKey, field.RemoteRef.Property)
+		require.True(t, field.SecretKey == field.RemoteRef.Property, "invalid ExternalSecret property")
 		keys = append(keys, field.SecretKey)
 	}
-	require.ElementsMatch(t, []string{"username", "password"}, keys)
+	slices.Sort(keys)
+	require.True(t, slices.Equal(keys, []string{"password", "username"}), "invalid ExternalSecret keys")
 }
 
 func TestPlatformRenderModuleFeatureFlagsDisableModules(t *testing.T) {
@@ -179,6 +182,8 @@ func TestPlatformRenderModuleManifestCountMatchesSum(t *testing.T) {
 	require.True(t, countsMatch(counts, total))
 	counts["cnpg"]++
 	require.False(t, countsMatch(counts, total), "modified count must invalidate the total")
+	counts["cnpg"]--
+	require.True(t, countsMatch(counts, total), "restored count must match")
 }
 
 // countsMatch checks that every expected module contributed a non-negative

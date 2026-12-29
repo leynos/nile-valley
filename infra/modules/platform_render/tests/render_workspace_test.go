@@ -49,10 +49,19 @@ func setup(t *testing.T, vars map[string]any) workspace {
 	t.Helper()
 	_, err := exec.LookPath("tofu")
 	require.NoError(t, err, "OpenTofu is required")
+	// Register before SetupFixtureTerraform creates its t.TempDir. Go runs cleanups in reverse order.
+	var example string
+	t.Cleanup(func() {
+		if example != "" {
+			_, err := os.Lstat(example)
+			require.ErrorIs(t, err, os.ErrNotExist, "private render workspace was left behind")
+		}
+	})
 	dir, opts := testutil.SetupFixtureTerraform(t, testutil.TerraformConfig{
 		SourceRootRel: "..",
 		TfSubDir:      "examples/full",
 	})
+	example = dir
 	require.NoError(t, os.Chmod(dir, 0700))
 	secret, _ := vars["vault_approle_secret_id"].(string)
 	w := workspace{dir: dir, canary: secret, env: testutil.TerraformEnv(t, opts.EnvVars)}
