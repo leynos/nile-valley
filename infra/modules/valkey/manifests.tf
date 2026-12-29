@@ -75,8 +75,8 @@ locals {
 
   # Valkey Cluster resource
   valkey_cluster_manifest = {
-    apiVersion = "hyperspike.io/v1"
-    kind       = "Valkey"
+    apiVersion = local.fixture.apiVersion
+    kind       = local.fixture.kind
     metadata = {
       name      = local.cluster_name
       namespace = local.namespace
@@ -90,7 +90,7 @@ locals {
         clusterDomain     = local.cluster_domain
         prometheus        = var.prometheus_enabled
         serviceMonitor    = var.service_monitor_enabled
-        volumePermissions = false
+        volumePermissions = local.fixture.spec.volumePermissions
         tls               = local.tls_enabled && length(local.cert_issuer_name) > 0
       },
       local.tls_enabled && length(local.cert_issuer_name) > 0 ? {

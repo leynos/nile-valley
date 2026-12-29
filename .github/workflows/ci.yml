@@ -163,6 +163,9 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: false
 
+      - name: Validate shared platform fixtures
+        run: make validate-shared-fixtures
+
       # Installs Nixie from a pinned uv release and Merman from its
       # checksum-verified release archive. Replaces the former
       # `cargo install merman-cli` source build and its Rust toolchain.

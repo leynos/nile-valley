@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run python
 # /// script
 # requires-python = ">=3.13"
-# dependencies = ["cyclopts>=2.9"]
+# dependencies = ["jsonschema==4.26.0", "python-hcl2==7.3.1", "cyclopts>=2.9"]
 # ///
 """Render platform manifests via OpenTofu.
 
@@ -136,6 +136,13 @@ def render_manifests(inputs: RenderInputs, tfvars: dict[str, object]) -> dict[st
     >>> render_manifests(inputs, tfvars)  # doctest: +SKIP
     {'manifests/namespace.yaml': 'apiVersion: v1\\nkind: Namespace\\n'}
     """
+    from scripts import validate_shared_fixtures as fixtures
+
+    modules = PLATFORM_RENDER_PATH.parent
+    if fixtures.main(modules.parents[1] / "fixtures" / "platform", modules):
+        msg = "Invalid shared platform fixture"
+        raise InfraK8sError(msg)
+
     work_dir = inputs.runner_temp / "render-manifests"
     work_dir.mkdir(parents=True, exist_ok=True)
 

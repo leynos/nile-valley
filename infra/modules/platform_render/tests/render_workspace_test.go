@@ -44,7 +44,7 @@ func testVars() map[string]any {
 	}
 }
 
-const fullExample = "platform_render/examples/full"
+const fullExample = "infra/modules/platform_render/examples/full"
 
 // setup copies the full example and sibling modules, then verifies init
 // separately so a provider failure cannot satisfy a validation case.
@@ -52,16 +52,16 @@ func setup(t *testing.T, vars map[string]any) workspace {
 	t.Helper()
 	_, err := exec.LookPath("tofu")
 	require.NoError(t, err, "OpenTofu is required")
-	// Register before SetupTerraform so this check runs after its cleanup.
+	// Register before SetupFixtureTerraform creates its t.TempDir. Go runs cleanups in reverse order.
 	var example string
 	t.Cleanup(func() {
 		if example != "" {
 			assertWorkspaceRemoved(t, example)
 		}
 	})
-	dir, opts := testutil.SetupTerraform(t, testutil.TerraformConfig{
-		SourceRootRel: "../..",
-		TfSubDir:      fullExample,
+	dir, opts := testutil.SetupFixtureTerraform(t, testutil.TerraformConfig{
+		SourceRootRel: "..",
+		TfSubDir:      "examples/full",
 	})
 	example = dir
 	require.NoError(t, os.Chmod(dir, 0700))

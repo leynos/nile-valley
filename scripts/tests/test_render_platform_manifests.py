@@ -100,7 +100,9 @@ def test_extract_rendered_manifests_handles_wrapped_value() -> None:
     ), "Wrapped manifests should be unwrapped"
 
 
+@pytest.mark.parametrize("valid_fixture", [True, False])
 def test_render_manifests_runs_tofu(
+    valid_fixture: bool,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     cloudflare_secret_name: str,
@@ -140,6 +142,24 @@ def test_render_manifests_runs_tofu(
             "rendered_manifests": {"value": {"platform/traefik.yaml": "apiVersion: v1"}}
         },
     )
+
+    if not valid_fixture:
+        from scripts import render_platform_manifests as renderer
+        from scripts import validate_shared_fixtures as fixtures
+
+        root = tmp_path / "fixtures" / "platform"
+        root.mkdir(parents=True)
+        schema = "shared-fixtures.schema.json"
+        (root / schema).write_bytes((fixtures.PLATFORM / schema).read_bytes())
+        (root / "shared-fixtures.json").write_bytes(b"{}")
+        monkeypatch.setattr(
+            renderer, "PLATFORM_RENDER_PATH", tmp_path / "infra/modules/platform_render"
+        )
+        with pytest.raises(renderer.InfraK8sError, match="fixture"):
+            render_manifests(inputs, tfvars)
+        assert not calls, "OpenTofu ran before validation"
+        assert not (tmp_path / "render-manifests").exists(), "Created staging files"
+        return
 
     manifests = render_manifests(inputs, tfvars)
     assert "platform/traefik.yaml" in manifests, "Manifest path should be present"

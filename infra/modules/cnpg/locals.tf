@@ -48,10 +48,7 @@ locals {
   replica_endpoint     = "${local.replica_service_name}.${local.cluster_namespace}.svc.cluster.local"
 
   # PostGIS bootstrap SQL
-  postgis_sql = var.postgis_enabled ? [
-    "CREATE EXTENSION IF NOT EXISTS postgis;",
-    "CREATE EXTENSION IF NOT EXISTS postgis_topology;"
-  ] : []
+  postgis_sql = var.postgis_enabled ? local.fixture.spec.bootstrap.initdb.postInitTemplateSQL : []
 
   # Backup settings
   backup_enabled                    = var.backup_enabled
