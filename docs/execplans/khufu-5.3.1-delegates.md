@@ -1,6 +1,6 @@
 # Check consumer delegate readiness (5.3.1)
 
-Status: Approved for draft preparation. Consumer changes are blocked.
+Status: Draft checks implemented. Consumer migration remains blocked.
 
 ## Purpose
 
@@ -49,7 +49,8 @@ targets. Interactive log following cannot be silently retained.
 ## Progress
 
 - [x] 2026-12-30 12:47 UTC. Reviewed the four target sets and edge cases.
-- [ ] M1. Check direct delegation and the temporary translation rules.
+- [x] 2026-12-30 12:50 UTC. M1. Check direct delegation and the temporary
+      translation rules.
 - [ ] M2. Exercise separate consumer migrations using a qualified release.
 
 ## Surprises and discoveries
@@ -74,7 +75,7 @@ time. Exercise direct commands, missing targets, mixed recipes, unsupported
 selectors and the bounded logs rule.
 
 ```sh
-uv run --with pytest --with plumbum python -m pytest -q scripts/tests/test_estate_delegates.py
+uv run --with pytest --with plumbum --with cyclopts python -m pytest -q scripts/tests/test_estate_delegates.py
 make fmt
 make check-fmt
 make lint
@@ -99,7 +100,19 @@ against a verified release. Revert M1 to remove these checks only.
 
 ## Outcomes and retrospective
 
-Planning only. No entry point was replaced.
+The initial run failed to import the absent module. A second command after a
+comment escaped the first classifier and failed its regression before the
+repair. All 25 tests then passed. The guide command exited 1 at each 5.1.1
+candidate commit. Each reported up, down, status and logs. The checks share the
+committed-file reader with 5.2.2. No entry point was replaced.
 
 Revision note. Review distinguished selector absence, explicit refusal and the
 removal milestone. M2 still requires real consumer changes.
+
+Revision note. M1 records the actual four refusals and the multi-command
+regression. M2 needs verified installed release behaviour.
+
+Revision note. Review found that direct application overrides bypassed static
+checks. Two failing examples now pass. Resource-level operations do not bind an
+application via `--app`. The real migration must independently check the plan,
+environment and job identities.
