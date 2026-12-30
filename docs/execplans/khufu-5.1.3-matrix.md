@@ -1,6 +1,6 @@
 # Bound the four-consumer regression matrix (5.1.3)
 
-Status: Approved for draft implementation. Live execution is blocked.
+Status: Draft policy implemented. Live execution is blocked.
 
 ## Purpose
 
@@ -47,7 +47,8 @@ start a successor after a failed or incomplete teardown.
 ## Progress
 
 - [x] 2026-12-30 12:33 UTC. Reviewed requirements and foreground limitations.
-- [ ] M1. Exercise serial scheduling and evidence checks in CI.
+- [x] 2026-12-30 12:40 UTC. M1. Exercise serial scheduling and evidence checks
+      in CI.
 - [ ] M2. Connect the qualified runner and prove resource limits on the host.
 
 ## Surprises and discoveries
@@ -103,7 +104,15 @@ incomplete M2 evidence for diagnosis.
 
 ## Outcomes and retrospective
 
-Planning only. No live run is claimed.
+The first run failed to import the missing module. Review added the dependency
+lock, fixture schema and fixture source revision to candidate identity.
+Removing the identity comparison then failed all eight stale identity tests for
+the expected missing refusal. Restoring it passed all 19 focused cases. The
+tests use candidate source pins from #214 with synthetic build identities. No
+live run is claimed.
 
 Revision note. Review added pairwise completeness, identity and teardown
 checks. Foreground execution still blocks M2.
+
+Revision note. M1 now binds all eight identity fields and records the negative
+control. The coordinator and live checks remain in M2.

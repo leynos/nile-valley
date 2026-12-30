@@ -755,3 +755,40 @@ candidate fixture revision and digest. Update the approved pins, consumer
 revisions and the candidate-only test contract in one reviewed change after the
 matrix passes. Preserve any previous approved baseline while evaluating
 subsequent candidates.
+
+### Regression matrix policy
+
+The [serial scheduling policy](../scripts/estate_matrix.py) defines the
+obligations of the Nile Valley CI runner. It does not launch a cluster or
+change release support. Run the offline policy tests with the following command.
+
+```sh
+uv run --with pytest python -m pytest -q scripts/tests/test_estate_matrix.py
+```
+
+Every change needs four offline contract cases. Shared infrastructure changes
+also need four disposable smoke runs, a disposable ingress case for Episodic,
+existing-environment reconciliation for Wildside and one reused ingress run
+with all four applications. This covers all pairs of mode, ingress and the
+service profiles in the design. Wildside has no data service, Episodic uses
+PostgreSQL, and Corbusier and Ghillie use PostgreSQL and Valkey. Include the
+output of `exclusions()` with the full run to list untested live cells under
+those fixed profiles.
+
+A single matrix coordinator calls `next_case(candidate, reports)` with
+confirmed terminal receipts in dispatch order. It must own the execution slot
+until the previous run finishes and confirms its cleanup policy. The
+coordinator must separately enforce CPU, memory, disk and time budgets. The
+policy does not provide a lock between concurrent coordinators.
+
+Construct `Candidate` from the exact Khufu revision, wheel, dependency lock,
+platform lock, fixture source revision, bundle and schema digests and the
+sorted consumer revisions. Use keyword arguments. Accept receipts only from the
+trusted report reader after it verifies the complete case, including every
+required domain operation and any shared-environment isolation checks. An HTTP
+health check cannot stand in for these assertions.
+
+`verify(candidate, reports)` checks the full ordered evidence set and rejects
+stale, incomplete and non-passing results. Its return does not publish an
+approval. Fresh foreground execution, an approved release, qualified reports
+and the live matrix remain outstanding.
