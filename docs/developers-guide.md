@@ -790,3 +790,35 @@ Exit zero means those comparisons passed. A divergence reports its expected
 value and fails the command. Correct the consumer or submit coordinated
 promotion evidence. The current candidate has no approval and must fail. No
 published baseline or central matrix qualification exists yet.
+
+### Check a consumer proposal for shared infrastructure
+
+Run the [scanner](../scripts/estate_machinery.py) from a local consumer
+repository, with the full proposed commit identifier supplied by CI. Use a
+trusted Nile Valley checkout and a clean Git environment. This example uses
+Python 3.14 so the parser accepts the consumer scripts.
+
+```sh
+uv run --python 3.14 "$nile/scripts/estate_machinery.py" "$candidate_commit"
+```
+
+The scanner reads Git objects without checking out or running consumer files. A
+branch name, missing commit, unreadable selected file, symbolic link in scope,
+Python parse error or selected file above 2 MiB fails the scan. A policy
+violation also returns nonzero. Diagnostics give up to 20 escaped paths and
+categories and a total count. Check flagged roles before removing anything. The
+scan does not authorize retirement.
+
+The [policy](../scripts/machinery_policy.py) reserves Python modules under
+`local_k8s`, `local_k3d` and `khufu`. It checks Make recipes and YAML for
+direct cluster commands and checks YAML for CloudNativePG and Hyperspike
+resource groups and operator images. Under `scripts`, `tools`, `bin`, `infra`,
+`deploy` and `.github` it also inspects shell scripts and Python subprocess and
+Plumbum calls. Keep thin delegates outside the reserved packages. Documentation
+and application test directories are excluded, including Wildside's
+`unittests`. A Khufu invocation alone is allowed.
+
+This is a static check of known locations and literal forms. Renamed copies,
+generated commands and arbitrary shell expansion still require human review.
+Use the proposed commit even while the estate still names an older release. An
+exit of zero only establishes that this policy found no matches.

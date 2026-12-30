@@ -1,6 +1,6 @@
 # Detect copied validation infrastructure (5.2.2)
 
-Status: Approved for draft implementation.
+Status: Draft implemented. Retirement evidence outstanding.
 
 ## Purpose
 
@@ -43,7 +43,8 @@ input and refuse a scan that cannot read the selected files.
 ## Progress
 
 - [x] 2026-12-30 12:25 UTC. Reviewed candidate selection and exemptions.
-- [ ] M1. Check repository candidates and exercise four real snapshots.
+- [x] 2026-12-30 12:31 UTC. M1. Check repository candidates and exercise four
+      real snapshots.
 - [ ] M2. Confirm clean results after retirement of the legacy paths.
 
 ## Surprises and discoveries
@@ -94,7 +95,17 @@ to roll back M1. There are no persistent effects in the scanned repository.
 
 ## Outcomes and retrospective
 
-Planning only. Legacy removal remains separate.
+The first run failed to import the missing scanner. Review identified a missed
+shell string. Its regression failed before the repair, then all 16 cases
+passed. Run the developer guide command from each consumer with the exact 5.1.1
+candidate pin. Episodic reported 6 files, Ghillie 12, Wildside 13 and Corbusier
+9. Each exited 1. All four contain reserved modules under `scripts/local_k8s`.
+These are legacy findings. The initial scan incorrectly classified Wildside's
+test fixtures. Exempting its `unittests` directory removed that false positive.
+A regression case keeps this exemption alongside direct command detection.
 
 Revision note. Review distinguished the proposed revision from approved release
 pins and required explicit allowed examples.
+
+Revision note. Real candidate scans narrowed the policy for application tests.
+M2 still requires the post-migration scans.
