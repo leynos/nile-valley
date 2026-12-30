@@ -715,3 +715,43 @@ no guard, because it reads as a mechanism.
 
 `test_every_trunk_guarded_step_has_an_event_that_reaches_it` is what keeps the
 two together, for any workflow and not only this one.
+
+## Candidate validation estate
+
+The [estate manifest](../validation-estate.toml) records source observations
+for the Khufu regression matrix. Each key in `candidate.consumers` names a
+repository under `leynos` on GitHub. Its value identifies a specific commit.
+The revisions were observed on 30 December 2026. They do not establish that any
+application has migrated.
+
+The `candidate.fixtures` revision identifies this repository's shared OpenTofu
+inputs. Compare the SHA-256 values with the exact bytes at that revision. Run
+from the root of a checkout containing the recorded commit.
+
+```sh
+revision=$(python3 - <<'PYTHON'
+import tomllib
+with open("validation-estate.toml", "rb") as stream:
+    print(tomllib.load(stream)["candidate"]["fixtures"]["revision"])
+PYTHON
+)
+git show "$revision:fixtures/platform/shared-fixtures.json" | sha256sum
+git show "$revision:fixtures/platform/shared-fixtures.schema.json" | sha256sum
+make validate-shared-fixtures
+make shared-fixture-render-test
+```
+
+The Python command requires Python 3.11 or later. Compare the first two outputs
+with `bundle_sha256` and `schema_sha256` respectively. The tests in `make test`
+also compare both against the working tree. A new fixture proposal must update
+its source revision and digests together.
+
+There is no approved release. An installer must refuse this manifest. Before
+promotion, qualify all four consumers against the same immutable Khufu release.
+Record the distribution `khufu-cli`, exact version, tag, commit, wheel and
+dependency lock SHA-256 values, platform lock digest and fixture digest. Verify
+both downloaded artefacts and confirm that the platform lock names the
+candidate fixture revision and digest. Update the approved pins, consumer
+revisions and the candidate-only test contract in one reviewed change after the
+matrix passes. Preserve any previous approved baseline while evaluating
+subsequent candidates.

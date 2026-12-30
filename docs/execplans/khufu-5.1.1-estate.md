@@ -1,6 +1,6 @@
 # Record the candidate validation estate (5.1.1)
 
-Status: Approved for draft implementation. Release acceptance is blocked.
+Status: Draft implemented. Release acceptance is blocked.
 
 ## Purpose
 
@@ -48,7 +48,8 @@ SHA-256. Treat any missing release as unavailable.
 ## Progress
 
 - [x] 2026-12-30 12:05 UTC. Surveyed source revisions and reviewed the design.
-- [ ] M1. Check the draft, its source inputs and its refusal boundaries.
+- [x] 2026-12-30 12:10 UTC. M1. Check the draft, its source inputs and its
+      refusal boundaries.
 - [ ] M2. Record an approved release after qualification.
 
 ## Surprises and discoveries
@@ -104,7 +105,14 @@ last approved estate on any subsequent failed promotion.
 
 ## Outcomes and retrospective
 
-Planning only. No release, compatibility or adoption claim is made.
+The focused command first failed with a missing manifest. It then passed nine
+cases, including deletion of each consumer, a floating Ghillie reference, both
+digest faults and a false approval. Both hashes matched the source files
+extracted with `git show` at the recorded commit. No release, compatibility or
+adoption claim is made. Full gate results belong in the pull request.
 
 Revision note. The initial review added independent fixture schema verification
 and rejection tests to M1. M2 still requires qualification.
+
+Revision note. M1 now records source verification and focused tests. M2 remains
+blocked on phase 4 and publication.
