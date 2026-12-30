@@ -822,3 +822,45 @@ This is a static check of known locations and literal forms. Renamed copies,
 generated commands and arbitrary shell expansion still require human review.
 Use the proposed commit even while the estate still names an older release. An
 exit of zero only establishes that this policy found no matches.
+
+### Check retained preview targets before migration
+
+From the consumer repository, check the exact proposed commit without executing
+its Makefile. Keep the Nile Valley checkout trusted and separate.
+
+```sh
+uv run --python 3.14 "$nile/scripts/estate_delegates.py" "$candidate_commit"
+```
+
+The [delegate check](../scripts/estate_delegates.py) reuses the bounded
+committed-file reader from the machinery scan. A nonzero exit identifies
+targets that require review. The supported static shape is a root Makefile with
+a single literal, prerequisite-free recipe per preview operation. More involved
+Make syntax must be reviewed separately. The check verifies the command prefix
+and selected forbidden arguments. It does not expand Make variables, validate
+every argument or certify execution.
+
+- `local-k8s-up` selects environment creation, update or a planned run.
+- `local-k8s-status` reads an environment.
+- `local-k8s-down` requests environment deletion, subject to ownership checks.
+- `local-k8s-logs` requests bounded logs with an explicit positive limit.
+  Ghillie's continuous follow mode requires a documented change to a finite
+  query before migration. Never forward `--follow`.
+
+Use `translate` as the CI oracle when testing consumer wrappers. Without
+selectors it emits no arguments. Remove Episodic's incompatible defaults at
+migration. Only Episodic may accept both `LOCAL_K8S_ENGINE=podman` and
+`LOCAL_K8S_PROVIDER=kind` together during the transition. Consume both without
+forwarding either. Explicit Docker or k3d, partial pairs, selectors on other
+consumers or combinations with replacement configuration must fail before
+invoking Khufu. Retire translation at task 5.3.2 once all four consumer
+migrations and their parity evidence are complete.
+
+The migration pull requests must separately test actual Make behaviour,
+argument handling, refusal paths and installed release pins. These checks do
+not switch a consumer or remove its legacy helpers.
+
+Reject direct `--app` overrides in these resource-level recipes. Application
+selection belongs in the plan. Check the actual plan, environment or job
+identity separately during consumer qualification. A static command prefix
+cannot prove that a resource belongs to the intended application.

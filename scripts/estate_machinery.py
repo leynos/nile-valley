@@ -34,7 +34,7 @@ def _require_commit(git, revision: str) -> None:
         raise ScanError("Expected a Git commit")
 
 
-def _entries(git, revision: str):
+def committed_files(git, revision: str):
     """Yield only bounded, regular files from the exact selected commit."""
     _require_commit(git, revision)
     for record in git("ls-tree", "-rlz", revision).split("\0"):
@@ -55,7 +55,7 @@ def findings(revision: str) -> tuple[tuple[str, str], ...]:
     try:
         git = local["git"]["--no-replace-objects"]
         results = []
-        for name, category, oid in _entries(git, revision):
+        for name, category, oid in committed_files(git, revision):
             reason = classify(category, git("cat-file", "blob", oid))
             if reason:
                 results.append((name, reason))
