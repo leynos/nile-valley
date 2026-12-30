@@ -1,0 +1,13 @@
+# Source observations only. No approved Khufu release exists.
+# Consumer keys identify repositories in the leynos GitHub account.
+[candidate.consumers]
+episodic = "c34cf2ddf0368b010cbeff3f5fae5d5911ec686b"
+ghillie = "c5ef8f02139440b57bda5f9dcd87271016dcc667"
+wildside = "7365676d65d9f83baf639b3cce6b666b6abc3544"
+corbusier = "063a499f1702e4cdcfc9f6a2bc4286df3e76d30c"
+
+# leynos/nile-valley, fixtures/platform, exact file bytes.
+[candidate.fixtures]
+revision = "b6d8df1f0e9ebe132c14a89fa0c81f772c14a34d"
+bundle_sha256 = "9f9838fcb5d4e722a463179e6e587ce7b3919065985eb509574163176341d25b"
+schema_sha256 = "b4961b6de12eae9bfab1c052c3e542be3e544d5c81f16999e51e5f06650cb79d"
