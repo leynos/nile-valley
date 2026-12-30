@@ -755,3 +755,38 @@ candidate fixture revision and digest. Update the approved pins, consumer
 revisions and the candidate-only test contract in one reviewed change after the
 matrix passes. Preserve any previous approved baseline while evaluating
 subsequent candidates.
+
+### Compare one committed consumer
+
+Use [the drift checker](../scripts/estate_drift.py) in a trusted matrix job,
+from the root of a clean consumer checkout. Run it with the interpreter of the
+separately verified Khufu installation, with Cyclopts and Plumbum available. An
+isolated script environment without that installation cannot verify the
+platform. For example, with absolute paths and a workspace file committed as
+the consumer bootstrap, run the following command.
+
+```sh
+"$matrix_python" "$nile/scripts/estate_drift.py" \
+  "$nile/validation-estate.toml" ghillie khufu.workspace.toml "$settings"
+```
+
+The arguments identify the trusted estate, application, relative bootstrap and
+trusted effective public configuration as a JSON object. The bootstrap must
+contain the workspace version 1 `toolchain` table. The checker reads both it and
+`.khufu.toml` from the exact Git commit, ignoring uncommitted edits. It
+executes no consumer code. Provision an isolated Git environment without
+repository overrides. Run separately for each estate member.
+
+The [approved estate reader](../scripts/approved_estate.py) is shared by Nile
+Valley comparison jobs. It reads `approved.consumers` with the four full commit
+identifiers and `approved.toolchain` with `distribution`, `version`,
+`wheel_sha256` and `release_lock_sha256`. The `approved` table also supplies
+`contract_schema`, `platform_lock_sha256` and `platform_fingerprint`. These are
+comparison fields only. Release provenance verification and installation must
+already have succeeded. The installed Khufu reader supplies the lock digest and
+computes the fingerprint from the resolved configuration.
+
+Exit zero means those comparisons passed. A divergence reports its expected
+value and fails the command. Correct the consumer or submit coordinated
+promotion evidence. The current candidate has no approval and must fail. No
+published baseline or central matrix qualification exists yet.
