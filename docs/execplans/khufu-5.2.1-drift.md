@@ -1,6 +1,6 @@
 # Detect Khufu estate drift (5.2.1)
 
-Status: Approved for draft implementation.
+Status: Draft implementation. Pending live matrix acceptance.
 
 ## Purpose
 
@@ -48,7 +48,8 @@ acceptance but allow negative controls.
 ## Progress
 
 - [x] 2026-12-30 12:18 UTC. Reviewed the boundary and predecessor evidence.
-- [ ] M1. Add offline comparisons and exercise each divergent input.
+- [x] 2026-12-30 12:23 UTC. M1. Add offline comparisons and exercise each
+      divergent input.
 - [ ] M2. Run the central matrix on approved inputs.
 
 ## Surprises and discoveries
@@ -103,7 +104,14 @@ without changing any pin or consumer.
 
 ## Outcomes and retrospective
 
-Planning only. Release acceptance remains outstanding.
+The focused command first failed with an import error for the absent checker.
+All 17 cases passed after implementation. The actual candidate rejected
+approval with exit 1. Git object checks at all four recorded revisions found
+neither root declaration. Those missing files and the unqualified lock block
+live comparison. No release acceptance is claimed.
 
 Revision note. Independent review added revision binding and direct platform
 observation to M1, keeping M2 dependent on the real release.
+
+Revision note. M1 distinguishes committed inputs from edited files and the
+shared approval reader from platform observation. M2 needs real pins.
