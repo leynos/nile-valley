@@ -864,3 +864,36 @@ Reject direct `--app` overrides in these resource-level recipes. Application
 selection belongs in the plan. Check the actual plan, environment or job
 identity separately during consumer qualification. A static command prefix
 cannot prove that a resource belongs to the intended application.
+
+### Check all five trees before retirement
+
+Prepare a trusted parent directory containing separate local Git repositories
+named `corbusier`, `episodic`, `ghillie`, `wildside` and `khufu`. Each
+repository must contain its proposed commit. Supply the four consumer revisions
+through the candidate estate and the full proposed Khufu commit separately. Run
+with a clean Git environment.
+
+```sh
+uv run --python 3.14 "$nile/scripts/estate_retirement.py" \
+  "$repositories" "$nile/validation-estate.toml" "$khufu_revision"
+```
+
+The [retirement check](../scripts/estate_retirement.py) reads all four consumer
+revisions through the existing machinery and target checks. It also looks for
+standalone preview entry points, Docker or k3d references in scoped preview
+scripts and legacy helper references in Khufu's Python package. The Python
+`blockers` function accepts explicit repository and revision mappings for
+nonstandard checkout layouts. It temporarily changes directory, so use a
+separate process for this serial scan.
+
+An incomplete scan or a finding returns nonzero. Run the individual checks to
+inspect consumer findings. The static check recognizes known names and literal
+references only. Verify checkout provenance independently. A clean result
+cannot establish that a dynamically generated command was never executed.
+
+Before removing any consumer's working orchestration, qualify the installed
+release and preserve passing application operations, coexistence, recovery and
+cleanup evidence. Remove obsolete paths in separate consumer changes and rerun
+this check against the proposed revisions. Verify that Khufu's actual command
+trace contains no legacy script invocation before recording retirement. Do not
+remove domain-specific application checks.

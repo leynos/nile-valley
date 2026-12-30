@@ -1,6 +1,6 @@
 # Verify retirement across the estate (5.3.2)
 
-Status: Approved for draft checks. Deletion is blocked.
+Status: Draft checks implemented. Deletion is blocked.
 
 ## Purpose
 
@@ -46,7 +46,8 @@ recognition is incomplete for constructed commands.
 ## Progress
 
 - [x] 2026-12-30 12:52 UTC. Reviewed underlying detectors and dependencies.
-- [ ] M1. Check all five source snapshots and identify remaining blockers.
+- [x] 2026-12-30 13:03 UTC. M1. Check all five source snapshots and identify
+      remaining blockers.
 - [ ] M2. Remove legacy infrastructure after four independent migrations.
 
 ## Surprises and discoveries
@@ -96,8 +97,15 @@ the checked repositories.
 
 ## Outcomes and retrospective
 
-Planning only. Approval to prepare this check does not authorize premature
-deletion.
+The first run failed to import the missing checker. All eleven focused cases
+passed. The Python checker inspected the four 5.1.1 pins and Khufu #94 at
+`b4c5f4a362432c412d511a04492a9ff02e419c3c` in local bare repositories using
+Python 3.14. It reported Corbusier, Episodic, Ghillie and Wildside. The probe
+exited 1. This is the expected pre-migration failure. No runtime trace or
+retirement is claimed.
 
 Revision note. Review added detection of Khufu references and missing members.
 M2 still requires actual consumer parity.
+
+Revision note. M1 records the four actual refusals against the pinned Khufu
+proposal. M2 still requires independent parity and retirement PRs.
