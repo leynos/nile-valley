@@ -43,8 +43,10 @@ UV ?= uv
 UV_ENV = UV_CACHE_DIR=.uv-cache UV_TOOL_DIR=.uv-tools
 
 # The spelling gate is one pinned command: it regenerates `typos.toml` from the
-# live shared dictionary and `typos.local.toml`, runs the pinned Typos binary
+# pinned shared dictionary and `typos.local.toml`, runs the pinned Typos binary
 # over the tracked Markdown, and enforces the shared phrase policy.
+DICTIONARY_SHA := 797b32599308176a047ddacb00791fcd8581af3f
+DICTIONARY_URL := https://raw.githubusercontent.com/leynos/agent-helper-scripts/$(DICTIONARY_SHA)/data/typos-oxendict-base.toml
 TYPOS_CONFIG_BUILDER_VERSION ?= v0.1.3
 TYPOS_CONFIG_BUILDER = $(UV_ENV) $(UV) tool run --python 3.14 \
     --from "git+https://github.com/leynos/typos-config-builder.git@$(TYPOS_CONFIG_BUILDER_VERSION)" \
@@ -185,7 +187,7 @@ markdownlint: spelling
 	$(call exec_or_bunx,markdownlint-cli2,'**/*.md',markdownlint-cli2@$(MARKDOWNLINT_CLI2_VERSION))
 
 spelling:
-	@$(TYPOS_CONFIG_BUILDER) gate --repository .
+	@$(TYPOS_CONFIG_BUILDER) gate --repository . --source "$(DICTIONARY_URL)"
 
 nixie:
 	nixie --renderer merman

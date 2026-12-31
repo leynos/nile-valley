@@ -1,0 +1,36 @@
+name: Propose dictionary updates
+"on":
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      - name: Propose the current shared dictionary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api repos/leynos/agent-helper-scripts/commits/main --jq .sha)
+          [[ $sha =~ ^[a-f0-9]{40}$ ]]
+          branch="dictionary-$sha"
+          if git ls-remote --exit-code --heads origin "$branch"; then exit 0; fi
+          sed -i "s/^DICTIONARY_SHA := .*/DICTIONARY_SHA := $sha/" Makefile
+          make spelling
+          if git diff --quiet -- typos.toml; then exit 0; fi
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh the spelling dictionary at $sha" -- Makefile typos.toml
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "Refresh the spelling dictionary" \
+            --body "Review the generated changes from leynos/agent-helper-scripts@$sha."
