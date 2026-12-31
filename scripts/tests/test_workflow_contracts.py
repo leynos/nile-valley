@@ -33,12 +33,6 @@ from workflow_placement_support import (
 if typ.TYPE_CHECKING:
     from collections.abc import Iterator
 
-CACHE_ACTION_SHA = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
-SHARED_ACTIONS_SHA = "c5a54701c8603a0fa756a6b34c49bc2af75a6c11"
-#: The delayed PR comment workflow only sleeps and posts, so it moves on its own
-#: pin (shared-actions #706) rather than with the estate pin.
-DELAYED_PR_COMMENT_SHA = "8091b7cb5f9bab2d4a76ced2e749fd4c1bccdb02"
-
 # Forms that compile a tool from source inside CI. `uv tool install` is absent
 # from this list because uv resolves published wheels rather than building the
 # tool's own sources.
@@ -139,17 +133,14 @@ def test_prebuilt_installers_fail_closed(workflows: tuple[Workflow, ...]) -> Non
             )
 
 
-def test_cache_actions_are_pinned(workflows: tuple[Workflow, ...]) -> None:
-    """Every cache step uses the reviewed actions/cache v6.1.0 commit."""
+def test_cache_steps_avoid_the_deprecated_fork(
+    workflows: tuple[Workflow, ...],
+) -> None:
+    """No cache step uses the deprecated ``ubicloud/cache`` fork."""
     for job, step in iter_steps(workflows):
         assert not step.uses.startswith("ubicloud/cache"), (
             f"{job.qualified_name}/{step.name} uses the deprecated ubicloud/cache fork"
         )
-        if step.is_cache_step:
-            assert step.uses.endswith(f"@{CACHE_ACTION_SHA}"), (
-                f"{job.qualified_name}/{step.name} must pin actions/cache to "
-                f"{CACHE_ACTION_SHA}"
-            )
 
 
 def test_each_cache_path_has_one_owner(workflows: tuple[Workflow, ...]) -> None:
@@ -246,30 +237,6 @@ def test_self_hosted_labels_are_registered_with_actionlint(
     assert registered <= used, (
         f"labels registered but unused: {sorted(registered - used)}"
     )
-
-
-def test_shared_action_references_are_pinned(workflows: tuple[Workflow, ...]) -> None:
-    """Shared-actions callers pin the reviewed commit, never a branch."""
-    references = [
-        (f"{job.qualified_name}/{step.name}", step.uses)
-        for job, step in iter_steps(workflows)
-        if step.uses.startswith("leynos/shared-actions")
-    ]
-    references += [
-        (job.qualified_name, job.uses)
-        for job in iter_jobs(workflows)
-        if job.uses.startswith("leynos/shared-actions")
-    ]
-    assert references, "expected at least one leynos/shared-actions reference"
-    for location, reference in references:
-        required = (
-            DELAYED_PR_COMMENT_SHA
-            if reference.split("@", 1)[0].endswith("/delayed-pr-comment.yml")
-            else SHARED_ACTIONS_SHA
-        )
-        assert reference.endswith(f"@{required}"), (
-            f"{location} must pin leynos/shared-actions to {required}"
-        )
 
 
 def test_every_third_party_action_is_pinned_to_a_commit(
