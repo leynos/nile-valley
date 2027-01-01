@@ -648,3 +648,9 @@ no guard, because it reads as a mechanism.
 
 `test_every_trunk_guarded_step_has_an_event_that_reaches_it` is what keeps the
 two together, for any workflow and not only this one.
+
+## YAML and workflow linting
+
+`make lint` runs `make yamllint-tracked`, which lints every tracked YAML file
+strictly, and `make actionlint`. `make yamllint` still checks the rendered Helm
+manifests. `.yamllint.yml` extends the estate base in `.yamllint-estate.yml`.

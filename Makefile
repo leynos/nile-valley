@@ -83,6 +83,7 @@ fmt:
 
 lint:
 	$(MAKE) interrogate
+	$(MAKE) yamllint-tracked actionlint
 	$(MAKE) lint-makefile lint-actions lint-infra
 
 # Interrogate measures docstring presence over the Python files it scans under
@@ -381,3 +382,16 @@ valkey-policy: ## Run Valkey render policy checks
 platform-render-test: ## Run platform_render module Terratest suite
 	@echo "Running platform_render module tests..."
 	cd infra/modules/platform_render/tests && $(GO_TEST_ENV) go test -v -timeout 30m ./...
+
+YAMLLINT ?= yamllint
+ACTIONLINT ?= actionlint
+
+# Every tracked YAML file; the `yamllint` target above checks rendered Helm
+# manifests. `.yamllint.yml` resolves its base against the working directory.
+.PHONY: yamllint-tracked actionlint
+yamllint-tracked:
+	git ls-files --cached -- '*.yml' '*.yaml' >/dev/null
+	git ls-files -z '*.yml' '*.yaml' | xargs -0 -r $(YAMLLINT) --strict --
+
+actionlint:
+	$(ACTIONLINT)
