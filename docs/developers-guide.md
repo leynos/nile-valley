@@ -536,22 +536,17 @@ the hosted runner as well. Nothing changes while the variable is unset.
 The contracts are split across three modules, because no code file here may
 exceed 400 lines. `scripts/tests/test_workflow_contracts.py` asks what the jobs
 install, pin and cache; `scripts/tests/test_workflow_placement_contracts.py`
-asks which runner a job lands on; and
+asks which events start a run; and
 `scripts/tests/test_workflow_filter_contracts.py` asks which branches an
 event's filters admit, which is what decides whether a trunk-guarded step has
 anything that can reach it.
 
-The placement module asserts, among other things, that no `runs-on` parses with
-a line break in it, and that the fork arm is the hosted one: the two arms are
-read by position, because an expression that sends a fork to the paid runner
-names exactly the same two labels as one that does not. It asserts the
-Dependabot author test as a whole and the fork field as a bounded token rather
-than as a substring, since `head.repo.forked` names no field GitHub defines,
-evaluates false, and sends every fork to the runner a fork cannot obtain. An
-expression the reader cannot follow, such as `${{ matrix.runner }}`, yields a
-sentinel label rather than nothing: nothing reads as "declares no runner",
-which every placement contract skips, so an unreadable declaration would pass
-them all by being unreadable.
+The placement module asserts that no `runs-on` parses with a line break in it.
+An expression the label reader cannot follow, such as `${{ matrix.runner }}`,
+yields a sentinel label rather than nothing: nothing reads as "declares no
+runner", which the other contracts skip. No test here asserts which runner
+`build` selects or how it is sized. Concordat's `ubicloud-runner-toggle` rule
+reads the workflow for the `UBICLOUD_RUNNERS` switch.
 
 The filter module drives `scripts/tests/workflow_filter_support.py`, which
 reads GitHub's own glob rather than a near neighbour. `*` stops at a separator
