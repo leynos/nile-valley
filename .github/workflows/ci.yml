@@ -117,7 +117,7 @@ jobs:
             ~/.cache/merman
           key: >-
             tooling-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{
-            steps.pins.outputs.digest }}
+            steps.pins.outputs.digest }}-${{ hashFiles('Makefile') }}
           restore-keys: |
             tooling-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-
 
@@ -300,7 +300,7 @@ jobs:
             ~/.cache/merman
           key: >-
             tooling-${{ env.CACHE_GENERATION }}-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{
-            steps.pins.outputs.digest }}
+            steps.pins.outputs.digest }}-${{ hashFiles('Makefile') }}
 
       - name: Save workspace uv cache
         if: github.ref == 'refs/heads/main' && steps.workspace-uv-cache.outputs.cache-hit != 'true'

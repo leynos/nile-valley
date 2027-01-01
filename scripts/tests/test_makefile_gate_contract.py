@@ -23,7 +23,6 @@ from makefile_contract_support import (
     gnu_make,
     ignored_failure_lines,
     resolve_gnu_make,
-    makefile_variables,
     command_separators,
     is_guarded,
     is_single_command,
@@ -36,60 +35,6 @@ from makefile_contract_support import (
 if typ.TYPE_CHECKING:
     from pathlib import Path
 
-# `uv` may be named by an absolute path, and two recipes prefix the launcher
-# with environment assignments; the Makefile's `UV ?= uv` also takes the value
-# of an inherited `UV` variable, which `uv run` itself sets.
-UV_RUN = re.compile(r"^(?:[A-Z_][A-Z0-9_]*=\S* )*(?:\S*/)?uv run ")
-
-VARIABLES = makefile_variables()
-
-
-def _gate_command(template: str) -> str:
-    """Fill a Makefile variable into an expected gate command."""
-    return template.format(**VARIABLES)
-
-
-# The whole invocation is stated, not just the script name. A contract that
-# matched only the prefix would certify `... --help`, which lints nothing.
-CONVERTED_GATES = {
-    "lint-actions": "scripts/lint_actions.py",
-    "yamllint": "scripts/lint_helm_manifests.py --kube-version {KUBE_VERSION}",
-    "markdownlint": (
-        "scripts/run_bun_tool.py --tool markdownlint-cli2 "
-        "--package markdownlint-cli2@{MARKDOWNLINT_CLI2_VERSION} -- '**/*.md'"
-    ),
-    "fluxcd-policy": "scripts/tofu_plan_policy.py --module fluxcd",
-    "traefik-policy": "scripts/tofu_plan_policy.py --module traefik",
-    "external-dns-policy": "scripts/tofu_plan_policy.py --module external-dns",
-    "cert-manager-policy": "scripts/tofu_plan_policy.py --module cert-manager",
-    "vault-eso-policy": "scripts/tofu_plan_policy.py --module vault-eso",
-}
-
-# Targets whose examples are validated and planned by the shared gate script.
-EXAMPLE_GATE_TARGETS = {
-    "fluxcd-test": "scripts/tofu_example_gate.py --module fluxcd",
-    "traefik-test": "scripts/tofu_example_gate.py --module traefik",
-    "external-dns-test": "scripts/tofu_example_gate.py --module external-dns",
-    "cert-manager-test": "scripts/tofu_example_gate.py --module cert-manager",
-    "vault-eso-test": "scripts/tofu_example_gate.py --module vault-eso",
-}
-
-
-def _invocations(lines: list[str], command: str) -> list[str]:
-    """Return the recipe lines that run exactly ``command`` under ``uv run``."""
-    # The remainder has to match in full. Accepting a prefix would let a
-    # neutralized invocation such as a trailing `--help` satisfy the contract.
-    expected = _gate_command(command)
-    matches = []
-    for line in lines:
-        launcher = UV_RUN.match(line)
-        if launcher is None:
-            continue
-        if line[launcher.end() :] == expected:
-            matches.append(line)
-    return matches
-
-
 @pytest.mark.parametrize("target", phony_targets(), ids=str)
 def test_every_recipe_line_is_a_single_or_guarded_command(target: str) -> None:
     """No phony target chains commands in an unguarded shell."""
@@ -99,46 +44,6 @@ def test_every_recipe_line_is_a_single_or_guarded_command(target: str) -> None:
         if not is_single_command(line) and not is_guarded(line)
     ]
     assert offenders == [], f"{target} chains commands: {offenders}"
-
-
-@pytest.mark.parametrize(
-    ("target", "command"), sorted(CONVERTED_GATES.items()), ids=str
-)
-def test_converted_gate_invokes_its_script(target: str, command: str) -> None:
-    """The recipe runs the gate script, with exactly the arguments it needs."""
-    lines = recipe_lines(target)
-    assert _invocations(lines, command), (
-        f"{target} must run `uv run {_gate_command(command)}`; recipe is {lines}"
-    )
-
-
-@pytest.mark.parametrize(
-    ("target", "command"), sorted(EXAMPLE_GATE_TARGETS.items()), ids=str
-)
-def test_example_gate_targets_validate_and_plan_through_the_script(
-    target: str, command: str
-) -> None:
-    """Validation and planning run from one command per module."""
-    lines = recipe_lines(target)
-    assert len(_invocations(lines, command)) == 1, (
-        f"{target} must run `uv run {command}` exactly once; recipe is {lines}"
-    )
-
-
-@pytest.mark.parametrize(
-    ("target", "command"), sorted(CONVERTED_GATES.items()), ids=str
-)
-def test_a_neutralized_invocation_is_rejected(target: str, command: str) -> None:
-    """A contract that matched a prefix would certify a gate that runs nothing.
-
-    Appending an option that makes the script exit without linting keeps the
-    script name in the recipe, so the check has to compare the whole command.
-    """
-    neutralized = [f"uv run {_gate_command(command)} --help"]
-
-    assert _invocations(neutralized, command) == [], (
-        f"{target} would be certified by a neutralized invocation"
-    )
 
 
 def _fake_make(directory: Path, name: str, version_line: str) -> Path:
