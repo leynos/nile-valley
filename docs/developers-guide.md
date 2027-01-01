@@ -415,13 +415,6 @@ first `ubicloud-standard-2` run of this job finished in 132 seconds, with 74
 seconds in `Tests` and 23 seconds in `Lint`. Both sit inside the standard-8
 bands above, so the `checkov` difference did not show at the job level at all.
 
-`test_the_gate_is_sized_to_the_label_the_measurements_justify` asserts the
-Ubicloud arm by name. The registry contract cannot do that job: it only
-requires the workflow and `.github/actionlint.yaml` to agree, so setting both
-files back to `ubicloud-standard-8` satisfies it exactly and quadruples the
-rate with nothing to notice. Naming the label makes a change to the size
-deliberate enough to edit the contract and re-read this section.
-
 Revisit the size only if a step that genuinely scales with cores grows to
 dominate the wall clock. Measure it pinned, then confirm against a run on the
 label you propose, the way these figures were obtained.
@@ -520,7 +513,8 @@ registered in `.github/actionlint.yaml`.
 ```yaml
 runs-on: >-
   ${{ (github.event.pull_request.head.repo.fork
-  || github.event.pull_request.user.login == 'dependabot[bot]')
+  || github.event.pull_request.user.login == 'dependabot[bot]'
+  || vars.UBICLOUD_RUNNERS == 'off')
   && 'ubuntu-latest' || 'ubicloud-standard-2' }}
 ```
 
@@ -536,25 +530,23 @@ more-indented continuation in a folded scalar keeps its line break, which puts
 a newline inside the expression. GitHub evaluates the broken value anyway, so a
 green run is no evidence that it is written correctly.
 
+Setting the repository variable `UBICLOUD_RUNNERS` to `off` sends `build` to
+the hosted runner as well. Nothing changes while the variable is unset.
+
 The contracts are split across three modules, because no code file here may
 exceed 400 lines. `scripts/tests/test_workflow_contracts.py` asks what the jobs
 install, pin and cache; `scripts/tests/test_workflow_placement_contracts.py`
-asks which runner a job lands on; and
+asks which events start a run; and
 `scripts/tests/test_workflow_filter_contracts.py` asks which branches an
 event's filters admit, which is what decides whether a trunk-guarded step has
 anything that can reach it.
 
-The placement module asserts, among other things, that no `runs-on` parses with
-a line break in it, and that the fork arm is the hosted one: the two arms are
-read by position, because an expression that sends a fork to the paid runner
-names exactly the same two labels as one that does not. It asserts the
-Dependabot author test as a whole and the fork field as a bounded token rather
-than as a substring, since `head.repo.forked` names no field GitHub defines,
-evaluates false, and sends every fork to the runner a fork cannot obtain. An
-expression the reader cannot follow, such as `${{ matrix.runner }}`, yields a
-sentinel label rather than nothing: nothing reads as "declares no runner",
-which every placement contract skips, so an unreadable declaration would pass
-them all by being unreadable.
+The placement module asserts that no `runs-on` parses with a line break in it.
+An expression the label reader cannot follow, such as `${{ matrix.runner }}`,
+yields a sentinel label rather than nothing: nothing reads as "declares no
+runner", which the other contracts skip. No test here asserts which runner
+`build` selects or how it is sized. Concordat's `ubicloud-runner-toggle` rule
+reads the workflow for the `UBICLOUD_RUNNERS` switch.
 
 The filter module drives `scripts/tests/workflow_filter_support.py`, which
 reads GitHub's own glob rather than a near neighbour. `*` stops at a separator

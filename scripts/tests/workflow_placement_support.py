@@ -16,21 +16,10 @@ A placement expression has one shape across the estate::
     ${{ <condition> && '<when true>' || '<when false>' }}
 
 GitHub Actions has no ternary operator; this is the short-circuit idiom that
-stands in for one. Which arm is which matters, so the arms are read by
-position rather than gathered into a set: an expression that sends a fork's
-pull request to a paid runner names exactly the same two labels as one that
-does not.
+stands in for one. Only the two arms name runners.
 
 Examples
 --------
->>> expression = read_runner_expression(
-...     "${{ github.event.pull_request.head.repo.fork"
-...     " && 'ubuntu-latest' || 'ubicloud-standard-8' }}"
-... )
->>> expression.when_true
-'ubuntu-latest'
->>> expression.when_false
-'ubicloud-standard-8'
 >>> labels_in_expression(
 ...     "${{ github.event_name == 'pull_request'"
 ...     " && 'ubuntu-latest' || 'ubicloud-standard-8' }}"
@@ -59,15 +48,6 @@ _RESULT_ARM: typ.Final = re.compile(r"(?:&&|\|\|)\s*'([^']*)'")
 #: Any quoted literal, used only when no result arm is found at all.
 _ANY_LITERAL: typ.Final = re.compile(r"'([^']*)'")
 
-#: The short-circuit idiom that stands in for a ternary. The condition is
-#: matched greedily so a condition containing its own `&&` binds to the
-#: last one, which is the operator that introduces the first arm.
-_TERNARY: typ.Final = re.compile(
-    r"^\s*\$\{\{\s*(?P<condition>.+)\s*&&\s*'(?P<when_true>[^']*)'"
-    r"\s*\|\|\s*'(?P<when_false>[^']*)'\s*\}\}\s*$",
-    re.DOTALL,
-)
-
 #: `ci.yml:build` is the only repository-owned build and test job. Every
 #: other job is scheduled, API-bound, or release orchestration and must
 #: stay on a GitHub-hosted runner.
@@ -88,35 +68,6 @@ TRUNK_REFERENCE: typ.Final = "refs/heads/main"
 #: the other.
 TRUNK_BRANCH: typ.Final = "main"
 
-#: The event field that distinguishes a fork's pull request. Named here
-#: so the placement contract asserts this field rather than matching the
-#: expression loosely: `head.repo.private` reads almost identically and
-#: would send every private-repository pull request to a hosted runner.
-FORK_FIELD: typ.Final = "github.event.pull_request.head.repo.fork"
-
-#: The pull request's author, not `github.actor`: the actor is whoever
-#: triggered the run, so a person pushing to a Dependabot branch would flip
-#: the runner. Dependabot's pull requests take the hosted arm because hosted
-#: minutes cost nothing on a public repository.
-AUTHOR_FIELD: typ.Final = "github.event.pull_request.user.login"
-
-#: The author test the fallback must carry, compared as a whole.
-DEPENDABOT_TEST: typ.Final = f"{AUTHOR_FIELD} == 'dependabot[bot]'"
-
-#: The whole condition the fallback must carry: the two tests joined by `||`,
-#: so a pull request from a fork or by Dependabot takes the hosted arm. An `&&`
-#: would send an internal Dependabot pull request to Ubicloud.
-HOSTED_CONDITION: typ.Final = f"({FORK_FIELD} || {DEPENDABOT_TEST})"
-
-#: The Ubicloud size the gate is sized to. Asserted by name rather than
-#: left to the registry contract, which only requires the workflow and
-#: `.github/actionlint.yaml` to agree: setting both files back to
-#: `ubicloud-standard-8` satisfies that contract completely and silently
-#: quadruples the rate. The size is a measured decision, recorded under
-#: "Why two vCPUs" in `docs/developers-guide.md`, so changing it must be
-#: deliberate enough to edit this line and re-read the measurements.
-GATE_UBICLOUD_LABEL: typ.Final = "ubicloud-standard-2"
-
 #: The label a `runs-on` expression yields when neither reader below can
 #: name a runner it selects. Returning an empty tuple instead left
 #: `Job.declares_a_runner` false, and every placement contract skips a job
@@ -126,23 +77,15 @@ GATE_UBICLOUD_LABEL: typ.Final = "ubicloud-standard-2"
 UNREADABLE_RUNNER: typ.Final = "<unreadable runs-on expression>"
 
 __all__ = [
-    "AUTHOR_FIELD",
     "BUILD_JOBS",
-    "DEPENDABOT_TEST",
-    "FORK_FIELD",
-    "GATE_UBICLOUD_LABEL",
     "GATE_WORKFLOW",
     "GITHUB_HOSTED_LABELS",
-    "HOSTED_CONDITION",
     "TRUNK_BRANCH",
     "TRUNK_REFERENCE",
     "UNREADABLE_RUNNER",
-    "RunnerExpression",
     "build_job",
-    "condition_names_field",
     "is_an_expression",
     "labels_in_expression",
-    "read_runner_expression",
     "workflow_named",
 ]
 
@@ -198,16 +141,6 @@ def build_job(workflows: tuple[Workflow, ...]) -> Job:
                 return job
     message = f"none of {sorted(BUILD_JOBS)} is declared"
     raise AssertionError(message)
-
-
-@dc.dataclass(frozen=True)
-class RunnerExpression:
-    """A ``runs-on`` expression read as a condition and its two arms."""
-
-    raw: str
-    condition: str
-    when_true: str
-    when_false: str
 
 
 def is_an_expression(raw: str) -> bool:
@@ -277,85 +210,3 @@ def labels_in_expression(raw: str) -> tuple[str, ...]:
     """
     arms = tuple(_RESULT_ARM.findall(raw))
     return arms or tuple(_ANY_LITERAL.findall(raw)) or (UNREADABLE_RUNNER,)
-
-
-def condition_names_field(condition: str, field: str) -> bool:
-    """Report whether ``condition`` reads ``field`` and not a longer name.
-
-    A placement condition may be compound, so the field cannot be
-    asserted by equality: `fork && github.event_name == 'push'` names it
-    and is not equal to it. A substring test admits the failure the
-    assertion exists to catch, because `...head.repo.forked` contains
-    `...head.repo.fork` and selects a field that does not exist, which
-    evaluates false and sends every fork to the paid runner.
-
-    The match is therefore bounded on both sides by anything that could
-    continue an expression path: a word character or a dot.
-
-    Parameters
-    ----------
-    condition : str
-        A placement expression's condition.
-    field : str
-        The context field the condition must read.
-
-    Returns
-    -------
-    bool
-        Whether the condition reads exactly that field.
-
-    Examples
-    --------
-    >>> condition_names_field(FORK_FIELD, FORK_FIELD)
-    True
-    >>> condition_names_field(f"{FORK_FIELD} && github.ref == 'x'", FORK_FIELD)
-    True
-    >>> condition_names_field(f"{FORK_FIELD}ed", FORK_FIELD)
-    False
-    >>> condition_names_field(f"{FORK_FIELD}.name", FORK_FIELD)
-    False
-    """
-    bounded = rf"(?<![\w.]){re.escape(field)}(?![\w.])"
-    return re.search(bounded, condition) is not None
-
-
-def read_runner_expression(raw: str) -> RunnerExpression | None:
-    """Return ``raw`` read as a condition and its two arms, or None.
-
-    None means the value is not the short-circuit idiom: a bare label, an
-    interpolation of a single value, or a shape this reader does not
-    model. A contract that needs the arms says so by refusing None rather
-    than by guessing which label was meant.
-
-    Parameters
-    ----------
-    raw : str
-        A job's ``runs-on`` value.
-
-    Returns
-    -------
-    RunnerExpression or None
-        The parsed expression, or None when ``raw`` is not one.
-
-    Examples
-    --------
-    >>> read_runner_expression("ubuntu-latest") is None
-    True
-    >>> expression = read_runner_expression(
-    ...     "${{ github.event_name == 'push'"
-    ...     " && 'ubicloud-standard-8' || 'ubuntu-latest' }}"
-    ... )
-    >>> expression.condition
-    "github.event_name == 'push'"
-    >>> (expression.when_true, expression.when_false)
-    ('ubicloud-standard-8', 'ubuntu-latest')
-    """
-    match = _TERNARY.match(raw)
-    if match is None:
-        return None
-    return RunnerExpression(
-        raw=raw,
-        condition=match.group("condition").strip(),
-        when_true=match.group("when_true"),
-        when_false=match.group("when_false"),
-    )

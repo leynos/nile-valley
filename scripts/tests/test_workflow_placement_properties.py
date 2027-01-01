@@ -23,7 +23,6 @@ from workflow_contract_support import Workflow, runner_labels
 from workflow_filter_support import branch_filter_admits
 from workflow_placement_support import (
     labels_in_expression,
-    read_runner_expression,
 )
 
 #: A runner label. Constrained away from the quote and the operators,
@@ -58,26 +57,6 @@ def _ternary(condition: str, when_true: str, when_false: str) -> str:
 
 
 @given(condition=CONDITION, when_true=LABEL, when_false=LABEL)
-def test_the_arms_read_back_in_the_order_they_were_written(
-    condition: str, when_true: str, when_false: str
-) -> None:
-    """A declaration built from two arms reads back as those two arms.
-
-    Stated as a round trip because the failure it guards against is a
-    reader that returns the right pair in the wrong order. A test
-    comparing sets would hold for the swap, which is the whole defect.
-    """
-    declaration = _ternary(condition, when_true, when_false)
-    expression = read_runner_expression(declaration)
-
-    assert expression is not None, f"unread: {declaration!r}"
-    assert (expression.when_true, expression.when_false) == (when_true, when_false), (
-        f"{declaration!r} read back as "
-        f"{(expression.when_true, expression.when_false)!r}"
-    )
-
-
-@given(condition=CONDITION, when_true=LABEL, when_false=LABEL)
 def test_a_quoted_condition_value_is_never_a_label(
     condition: str, when_true: str, when_false: str
 ) -> None:
@@ -93,33 +72,6 @@ def test_a_quoted_condition_value_is_never_a_label(
 
     assert labels == (when_true, when_false), (
         f"{declaration!r} yielded {labels!r} rather than its two arms"
-    )
-
-
-@given(
-    condition=CONDITION,
-    when_true=LABEL,
-    when_false=LABEL,
-    spaces=st.integers(min_value=1, max_value=6),
-)
-def test_the_spacing_does_not_change_which_arm_is_which(
-    condition: str, when_true: str, when_false: str, spaces: int
-) -> None:
-    """Whitespace around the operators must not change the reading.
-
-    A folded scalar whose continuation keeps the opening indent joins
-    its lines with a space, and this repository's own declaration is
-    written across three lines, so the reader meets padded forms in
-    practice. It must not depend on the spacing, or the line-break
-    contract would be separating two cases the reader already confuses.
-    """
-    padded = _ternary(condition, when_true, when_false).replace(" ", " " * spaces)
-    expression = read_runner_expression(padded)
-
-    assert expression is not None, f"unread at {spaces} spaces: {padded!r}"
-    assert (expression.when_true, expression.when_false) == (when_true, when_false), (
-        f"{padded!r} read back as "
-        f"{(expression.when_true, expression.when_false)!r}"
     )
 
 

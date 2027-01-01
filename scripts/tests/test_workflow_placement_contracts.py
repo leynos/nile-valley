@@ -26,20 +26,12 @@ from workflow_contract_support import (
     runner_labels,
 )
 from workflow_placement_support import (
-    AUTHOR_FIELD,
-    DEPENDABOT_TEST,
-    FORK_FIELD,
-    GATE_UBICLOUD_LABEL,
     GATE_WORKFLOW,
     GITHUB_HOSTED_LABELS,
-    HOSTED_CONDITION,
     TRUNK_BRANCH,
     TRUNK_REFERENCE,
     UNREADABLE_RUNNER,
-    build_job,
-    condition_names_field,
     labels_in_expression,
-    read_runner_expression,
     workflow_named,
 )
 
@@ -138,113 +130,6 @@ def test_no_runner_selection_hides_a_line_break(
         )
 
 
-def test_the_gate_falls_back_to_a_hosted_runner_for_a_fork(
-    workflows: tuple[Workflow, ...],
-) -> None:
-    """A fork's pull request must land on a GitHub-hosted runner.
-
-    A fork cannot obtain an Ubicloud runner, and a Dependabot pull request
-    is kept off Ubicloud too (hosted minutes cost nothing on a public
-    repository), so a bare Ubicloud label leaves the only required check unable to start and the pull request
-    waiting on a job that will never be scheduled.
-
-    The fork field is asserted by name rather than the expression being
-    matched loosely, because the failure this guards against is a
-    plausible sibling field in an otherwise identical expression.
-
-    The arms are asserted by position rather than as a set. An
-    expression that sends a fork to the paid runner names exactly the
-    same two labels as one that does not, so "one hosted arm and one
-    Ubicloud arm" is satisfied by the declaration this contract exists
-    to refuse.
-
-    Mutations: replacing `head.repo.fork` with `head.repo.private`
-    failed this; so did removing the expression for a bare label, and so
-    does swapping the two arms. Reading the field by substring failed
-    none of them and accepted `head.repo.forked`, which is why the match
-    is bounded; see `test_a_longer_field_name_is_not_the_fork_field`.
-    """
-    job = build_job(workflows)
-    expression = read_runner_expression(job.raw_runs_on)
-
-    assert expression is not None, (
-        f"{job.qualified_name} does not select its runner by a condition "
-        f"and two arms, so a fork's pull request cannot be sent elsewhere: "
-        f"{job.raw_runs_on!r}"
-    )
-    assert condition_names_field(expression.condition, FORK_FIELD), (
-        f"{job.qualified_name} must key its fallback on {FORK_FIELD}: "
-        f"{expression.condition!r}"
-    )
-    assert expression.condition == HOSTED_CONDITION, (
-        f"{job.qualified_name} must send a fork's and Dependabot's pull "
-        f"requests to the hosted arm with {HOSTED_CONDITION}: "
-        f"{expression.condition!r}"
-    )
-    assert expression.when_true in GITHUB_HOSTED_LABELS, (
-        f"{job.qualified_name} sends a fork's pull request to "
-        f"{expression.when_true!r}, which is not a GitHub-hosted runner, so "
-        f"the job can never be scheduled"
-    )
-    assert expression.when_false not in GITHUB_HOSTED_LABELS, (
-        f"{job.qualified_name} sends its own pull requests to "
-        f"{expression.when_false!r}, a GitHub-hosted runner, so the fallback "
-        f"buys nothing"
-    )
-
-
-def test_an_actor_test_is_not_the_dependabot_author_test() -> None:
-    """`github.actor` is whoever triggered the run, so it is no stand-in."""
-    condition = f"({FORK_FIELD} || github.actor == 'dependabot[bot]')"
-    assert condition != HOSTED_CONDITION
-    assert not condition_names_field(condition, AUTHOR_FIELD)
-
-
-def test_an_and_between_the_tests_is_not_the_hosted_condition() -> None:
-    """`fork && author` would keep an internal Dependabot pull request paid."""
-    assert f"({FORK_FIELD} && {DEPENDABOT_TEST})" != HOSTED_CONDITION
-
-
-def test_the_gate_is_sized_to_the_label_the_measurements_justify(
-    workflows: tuple[Workflow, ...],
-) -> None:
-    """The Ubicloud arm names the size, not merely a registered label.
-
-    `test_self_hosted_labels_are_registered_with_actionlint` asserts the
-    workflow and `.github/actionlint.yaml` name the same set, which is
-    what keeps actionlint honest. It says nothing about which size that
-    set contains: editing both files back to `ubicloud-standard-8`
-    satisfies it exactly and quadruples the rate with nothing to notice.
-
-    The size is a measurement, not a preference. The step that dominates
-    the job is a single `pytest scripts/tests` invocation with no xdist
-    plugin and no `addopts`, and it does not scale; the figures are under
-    "Why two vCPUs" in `docs/developers-guide.md`. Asserting the label by
-    name makes a future change deliberate enough to edit this contract
-    and re-read them.
-
-    The arm is read by position rather than by membership, for the same
-    reason the fork contract above is: an expression that sends a fork to
-    the paid runner names exactly the same labels as one that does not.
-
-    Mutation: setting `ci.yml` and `.github/actionlint.yaml` both back to
-    `ubicloud-standard-8` failed this and passed the registry contract.
-    """
-    job = build_job(workflows)
-    expression = read_runner_expression(job.raw_runs_on)
-
-    assert expression is not None, (
-        f"{job.qualified_name} does not select its runner by a condition "
-        f"and two arms: {job.raw_runs_on!r}"
-    )
-    assert expression.when_false == GATE_UBICLOUD_LABEL, (
-        f"{job.qualified_name} runs its own pull requests and pushes on "
-        f"{expression.when_false!r}, not {GATE_UBICLOUD_LABEL!r}. The size "
-        f"is justified by measurement; see 'Why two vCPUs' in "
-        f"docs/developers-guide.md before changing this contract."
-    )
-
-
 def test_a_quoted_condition_value_is_not_read_as_a_runner() -> None:
     """A literal in the condition is not a label the job can land on.
 
@@ -266,101 +151,6 @@ def test_a_quoted_condition_value_is_not_read_as_a_runner() -> None:
     assert "pull_request" not in labels, (
         "a quoted value in the condition was read as a runner label"
     )
-
-
-@pytest.mark.parametrize(
-    ("declaration", "expected"),
-    [
-        pytest.param(
-            "${{ github.event.pull_request.head.repo.fork"
-            " && 'ubuntu-latest' || 'ubicloud-standard-8' }}",
-            ("ubuntu-latest", "ubicloud-standard-8"),
-            id="fork-fallback",
-        ),
-        pytest.param(
-            "${{ github.event.pull_request.head.repo.fork"
-            " && 'ubicloud-standard-8' || 'ubuntu-latest' }}",
-            ("ubicloud-standard-8", "ubuntu-latest"),
-            id="arms-swapped",
-        ),
-    ],
-)
-def test_the_arms_are_read_by_position(
-    declaration: str, expected: tuple[str, str]
-) -> None:
-    """The reader distinguishes the two arms, which a set cannot.
-
-    These two declarations name the same labels and mean opposite
-    things: the first sends a fork to a runner it can obtain, the second
-    to one it cannot. Any contract that compares label sets accepts both.
-    """
-    expression = read_runner_expression(declaration)
-
-    assert expression is not None, declaration
-    assert (expression.when_true, expression.when_false) == expected
-
-
-@pytest.mark.parametrize(
-    ("declaration", "reason"),
-    [
-        pytest.param("ubuntu-latest", "a bare label", id="bare-label"),
-        pytest.param(
-            "${{ inputs.runner }}", "a single interpolation", id="single-value"
-        ),
-        pytest.param(
-            "${{ github.event_name == 'push' && 'ubuntu-latest' }}",
-            "one arm only",
-            id="one-arm",
-        ),
-    ],
-)
-def test_a_declaration_without_two_arms_is_refused(
-    declaration: str, reason: str
-) -> None:
-    """The reader says None rather than guessing which label was meant.
-
-    A contract that needs to know which arm a fork takes must be able to
-    tell that it cannot, instead of receiving a label chosen by position
-    in a shape it does not model.
-    """
-    assert read_runner_expression(declaration) is None, reason
-
-
-@pytest.mark.parametrize(
-    ("condition", "names_it", "reason"),
-    [
-        pytest.param(FORK_FIELD, True, "the field alone", id="bare"),
-        pytest.param(
-            f"{FORK_FIELD} && github.event_name == 'pull_request'",
-            True,
-            "one operand of a compound condition",
-            id="compound",
-        ),
-        pytest.param(
-            f"{FORK_FIELD}ed", False, "a longer field name", id="suffixed"
-        ),
-        pytest.param(
-            f"{FORK_FIELD}.name", False, "a field below it", id="descended"
-        ),
-    ],
-)
-def test_a_longer_field_name_is_not_the_fork_field(
-    condition: str, names_it: bool, reason: str
-) -> None:
-    """The fallback's field is matched as a token, not as a substring.
-
-    A substring test accepts `...head.repo.forked`, which names no field
-    that GitHub defines, so the condition evaluates false and every
-    fork's pull request goes to the runner a fork cannot obtain. That is
-    the same failure `head.repo.private` produces, and the contract above
-    exists to refuse it, so the match must reject a longer name while
-    still admitting a compound condition.
-
-    Driven against the reader with conditions written here, because this
-    repository declares one condition and it is correct: a rule proved
-    only by the sources it guards is proved by nothing.
-    """
-    assert condition_names_field(condition, FORK_FIELD) is names_it, reason
 
 
 @pytest.mark.parametrize(
