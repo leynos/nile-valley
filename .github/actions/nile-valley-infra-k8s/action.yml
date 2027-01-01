@@ -173,7 +173,6 @@ runs:
         INPUT_ENABLE_VAULT_ESO: ${{ inputs.enable_vault_eso }}
         INPUT_ENABLE_CNPG: ${{ inputs.enable_cnpg }}
         INPUT_DRY_RUN: ${{ inputs.dry_run }}
-        UV_CACHE_DIR: ${{ runner.temp }}/uv-cache
       run: uv run scripts/prepare_infra_k8s_inputs.py
 
     - name: Provision cluster
@@ -183,27 +182,20 @@ runs:
         DIGITALOCEAN_TOKEN: ${{ env.DIGITALOCEAN_TOKEN }}
         SPACES_ACCESS_KEY: ${{ env.SPACES_ACCESS_KEY }}
         SPACES_SECRET_KEY: ${{ env.SPACES_SECRET_KEY }}
-        UV_CACHE_DIR: ${{ runner.temp }}/uv-cache
       run: uv run scripts/provision_cluster.py
 
     - name: Render platform manifests
       id: render
       shell: bash
-      env:
-        UV_CACHE_DIR: ${{ runner.temp }}/uv-cache
       run: uv run scripts/render_platform_manifests.py
 
     - name: Commit to GitOps repository
       id: commit
       if: ${{ !contains(fromJSON('["true","True","TRUE","1","yes","Yes","YES"]'), inputs.dry_run) }}
       shell: bash
-      env:
-        UV_CACHE_DIR: ${{ runner.temp }}/uv-cache
       run: uv run scripts/commit_gitops_manifests.py
 
     - name: Publish outputs
       id: publish
       shell: bash
-      env:
-        UV_CACHE_DIR: ${{ runner.temp }}/uv-cache
       run: uv run scripts/publish_infra_k8s_outputs.py

@@ -43,7 +43,9 @@ def _make(
     activate(cmd_mox)
     completed = subprocess.run(  # noqa: S603  # fixed argument list, no shell
         [gnu_make(), "--directory", str(REPO_ROOT), target],
-        env=os.environ.copy(),
+        # An inherited UV (`uv run` sets it) puts uv's directory ahead of the
+        # shims on the recipe's PATH.
+        env={key: value for key, value in os.environ.items() if key != "UV"},
         capture_output=True,
         text=True,
         check=False,

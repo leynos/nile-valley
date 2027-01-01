@@ -17,6 +17,9 @@ accepted = ["AKS", "Hashi"]
 # name that carries a US spelling or a deliberate misspelling needs its own
 # narrow exemption here.
 ignore = [
+  # The vendored uv_gate.py names uv's colour variables; the file is
+  # byte-for-byte canonical, so exempt those two names.
+  '\b(NO|FORCE)_COLOR\b',
   # Complete formal names quoted from their publishers.
   "Azure Architecture\\s+Center\\s+\\|\\s+Microsoft Learn",
   "\\bArtifact ?Hub\\b",

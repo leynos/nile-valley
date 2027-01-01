@@ -21,7 +21,7 @@ endef
 #   $(2) - arguments passed to the command
 #   $(3) - optional npm package spec for the Bun fallback
 define exec_or_bunx
-	$(UV) run scripts/run_bun_tool.py --tool $(1) $(if $(3),--package $(3) ,)-- $(2)
+	$(UV_GATE) script -- scripts/run_bun_tool.py --tool $(1) $(if $(3),--package $(3) ,)-- $(2)
 endef
 
 # The gate scripts read their configuration from the environment, so a
@@ -39,14 +39,22 @@ export VAULT_ESO_KUBECONFIG_PATH VAULT_ESO_VAULT_ADDRESS VAULT_ESO_CA_BUNDLE_PEM
 export VAULT_ESO_APPROLE_ROLE_ID VAULT_ESO_APPROLE_SECRET_ID
 
 MARKDOWNLINT_CLI2_VERSION ?= 0.14.0
+# Every uv call goes through the vendored helper, which cleans the environment,
+# uses the global uv cache, runs offline first and goes online at most once. See
+# https://github.com/leynos/shared-actions/tree/main/uv_gate for the contract.
+# Called directly: typos-config-builder at a release tag, which the spelling
+# baseline requires.
+UV_GATE ?= python3 scripts/uv_gate.py
 UV ?= uv
-UV_ENV = UV_CACHE_DIR=.uv-cache UV_TOOL_DIR=.uv-tools
+# The helper finds uv on PATH, so a caller's UV=/path/to/uv is honoured by putting
+# that uv's directory first on PATH for every recipe.
+export PATH := $(if $(findstring /,$(UV)),$(patsubst %/,%,$(dir $(UV))):)$(PATH)
 
 # The spelling gate is one pinned command: it regenerates `typos.toml` from the
 # live shared dictionary and `typos.local.toml`, runs the pinned Typos binary
 # over the tracked Markdown, and enforces the shared phrase policy.
 TYPOS_CONFIG_BUILDER_VERSION ?= v0.1.3
-TYPOS_CONFIG_BUILDER = $(UV_ENV) $(UV) tool run --python 3.14 \
+TYPOS_CONFIG_BUILDER = $(UV) tool run --python 3.14 \
     --from "git+https://github.com/leynos/typos-config-builder.git@$(TYPOS_CONFIG_BUILDER_VERSION)" \
     typos-config-builder
 
@@ -93,7 +101,7 @@ INTERROGATE_TARGETS ?= scripts
 # Level 2 prints a MISSED row per undocumented definition, which the
 # `interrogate` target fails on: the rounded percentage alone passes a lone gap.
 INTERROGATE_FLAGS ?= -vv --no-color --ext pyi --fail-under 100
-INTERROGATE = $(UV_ENV) $(UV) tool run --from 'interrogate==$(INTERROGATE_VERSION)' interrogate
+INTERROGATE = $(UV_GATE) tool --from 'interrogate==$(INTERROGATE_VERSION)' -- interrogate
 
 interrogate:
 	@set -euo pipefail; \
@@ -116,7 +124,7 @@ lint-makefile:
 	mbake validate Makefile
 
 lint-actions:
-	$(UV) run scripts/lint_actions.py
+	$(UV_GATE) script -- scripts/lint_actions.py
 
 lint-infra:
 	$(call ensure_tool,tflint)
@@ -132,21 +140,13 @@ lint-infra:
 	cd infra/modules/vault_eso && tflint --init && tflint --config .tflint.hcl
 	cd infra/modules/valkey && tflint --init && tflint --config .tflint.hcl
 	cd infra/modules/platform_render && tflint --init && tflint --config .tflint.hcl
-	mkdir -p .uv-cache
-	UV_CACHE_DIR=$(CURDIR)/.uv-cache uvx checkov -d infra
+	$(UV_GATE) tool --from 'checkov==3.4.20' -- checkov -d infra
 
 test: scripts-test
 
 scripts-test:
 	$(call ensure_tool,uv)
-	uv run \
-		--with pytest \
-		--with plumbum \
-		--with cyclopts \
-		--with pyyaml \
-		--with hypothesis \
-		--with "cmd-mox==0.2.0" \
-		pytest scripts/tests
+	$(UV_GATE) tool --from 'pytest==9.0.2' --with plumbum --with cyclopts --with pyyaml --with hypothesis --with "cmd-mox==0.2.0" -- pytest scripts/tests
 
 check-fmt:
 	$(MDTABLEFIX) --check $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
@@ -191,7 +191,7 @@ nixie:
 	nixie --renderer merman
 
 yamllint:
-	$(UV) run scripts/lint_helm_manifests.py --kube-version $(KUBE_VERSION)
+	$(UV_GATE) script -- scripts/lint_helm_manifests.py --kube-version $(KUBE_VERSION)
 
 conftest:
 	$(call ensure_tool,conftest)
@@ -236,7 +236,7 @@ cluster-provision-test:
 fluxcd-test:
 	tofu fmt -check infra/modules/fluxcd
 	tofu -chdir=infra/modules/fluxcd/examples/basic init
-	$(UV) run scripts/tofu_example_gate.py --module fluxcd
+	$(UV_GATE) script -- scripts/tofu_example_gate.py --module fluxcd
 	command -v tflint >/dev/null
 	cd infra/modules/fluxcd && tflint --init && tflint --config .tflint.hcl --version && tflint --config .tflint.hcl
 	cd infra/modules/fluxcd/tests && $(GO_TEST_ENV) KUBECONFIG="$(FLUX_KUBECONFIG_PATH)" go test -v
@@ -245,7 +245,7 @@ fluxcd-test:
 # The plan, its JSON export and the Conftest run happen inside one script so
 # that a failure in any step reaches Make.
 fluxcd-policy: conftest tofu
-	$(UV) run scripts/tofu_plan_policy.py --module fluxcd
+	$(UV_GATE) script -- scripts/tofu_plan_policy.py --module fluxcd
 
 vault-appliance-test:
 	tofu fmt -check infra/modules/vault_appliance
@@ -291,7 +291,7 @@ traefik-test:
 	TF_IN_AUTOMATION=1 tofu -chdir=infra/modules/traefik/examples/render plan -input=false -no-color -detailed-exitcode \
 	|| test $$? -eq 2
 	tofu -chdir=infra/modules/traefik/examples/basic init
-	$(UV) run scripts/tofu_example_gate.py --module traefik
+	$(UV_GATE) script -- scripts/tofu_example_gate.py --module traefik
 	command -v tflint >/dev/null
 	cd infra/modules/traefik && tflint --init && tflint --config .tflint.hcl --version && tflint --config .tflint.hcl
 	cd infra/modules/traefik/tests && $(GO_TEST_ENV) KUBECONFIG="$(TRAEFIK_KUBECONFIG_PATH)" go test -v
@@ -299,7 +299,7 @@ traefik-test:
 
 traefik-policy: conftest tofu
 	./scripts/traefik-render-policy.sh
-	$(UV) run scripts/tofu_plan_policy.py --module traefik
+	$(UV_GATE) script -- scripts/tofu_plan_policy.py --module traefik
 
 # `traefik-e2e.sh` refuses to run without the same variables, so the recipe
 # does not duplicate the check.
@@ -313,7 +313,7 @@ external-dns-test:
 	TF_IN_AUTOMATION=1 tofu -chdir=infra/modules/external_dns/examples/render plan -input=false -no-color -detailed-exitcode \
 	|| test $$? -eq 2
 	tofu -chdir=infra/modules/external_dns/examples/basic init
-	$(UV) run scripts/tofu_example_gate.py --module external-dns
+	$(UV_GATE) script -- scripts/tofu_example_gate.py --module external-dns
 	command -v tflint >/dev/null
 	cd infra/modules/external_dns && tflint --init && tflint --config .tflint.hcl --version && tflint --config .tflint.hcl
 	cd infra/modules/external_dns/tests && $(GO_TEST_ENV) KUBECONFIG="$(EXTERNAL_DNS_KUBECONFIG_PATH)" go test -v
@@ -321,7 +321,7 @@ external-dns-test:
 
 external-dns-policy: conftest tofu
 	./scripts/external-dns-render-policy.sh
-	$(UV) run scripts/tofu_plan_policy.py --module external-dns
+	$(UV_GATE) script -- scripts/tofu_plan_policy.py --module external-dns
 
 cert-manager-test:
 	tofu fmt -check infra/modules/cert_manager
@@ -330,7 +330,7 @@ cert-manager-test:
 	TF_IN_AUTOMATION=1 tofu -chdir=infra/modules/cert_manager/examples/render plan -input=false -no-color -detailed-exitcode \
 	|| test $$? -eq 2
 	tofu -chdir=infra/modules/cert_manager/examples/basic init
-	$(UV) run scripts/tofu_example_gate.py --module cert-manager
+	$(UV_GATE) script -- scripts/tofu_example_gate.py --module cert-manager
 	command -v tflint >/dev/null
 	cd infra/modules/cert_manager && tflint --init && tflint --config .tflint.hcl --version && tflint --config .tflint.hcl
 	cd infra/modules/cert_manager/tests && $(GO_TEST_ENV) KUBECONFIG="$(CERT_MANAGER_KUBECONFIG_PATH)" go test -v
@@ -338,7 +338,7 @@ cert-manager-test:
 
 cert-manager-policy: conftest tofu
 	./scripts/cert-manager-render-policy.sh
-	$(UV) run scripts/tofu_plan_policy.py --module cert-manager
+	$(UV_GATE) script -- scripts/tofu_plan_policy.py --module cert-manager
 
 vault-eso-test:
 	tofu fmt -check infra/modules/vault_eso
@@ -347,7 +347,7 @@ vault-eso-test:
 	TF_IN_AUTOMATION=1 tofu -chdir=infra/modules/vault_eso/examples/render plan -input=false -no-color -detailed-exitcode \
 	|| test $$? -eq 2
 	tofu -chdir=infra/modules/vault_eso/examples/basic init
-	$(UV) run scripts/tofu_example_gate.py --module vault-eso
+	$(UV_GATE) script -- scripts/tofu_example_gate.py --module vault-eso
 	command -v tflint >/dev/null
 	cd infra/modules/vault_eso && tflint --init && tflint --config .tflint.hcl --version && tflint --config .tflint.hcl
 	cd infra/modules/vault_eso/tests && $(GO_TEST_ENV) KUBECONFIG="$(VAULT_ESO_KUBECONFIG_PATH)" go test -v
@@ -355,7 +355,7 @@ vault-eso-test:
 
 vault-eso-policy: conftest tofu
 	./scripts/vault-eso-render-policy.sh
-	$(UV) run scripts/tofu_plan_policy.py --module vault-eso
+	$(UV_GATE) script -- scripts/tofu_plan_policy.py --module vault-eso
 
 .PHONY: cnpg-test
 cnpg-test: ## Run CNPG module Terratest suite

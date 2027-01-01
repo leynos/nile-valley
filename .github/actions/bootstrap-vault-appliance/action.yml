@@ -194,7 +194,6 @@ runs:
         KEY_SHARES: ${{ inputs.key_shares }}
         KEY_THRESHOLD: ${{ inputs.key_threshold }}
         ROTATE_SECRET_ID: ${{ inputs.rotate_secret_id }}
-        UV_CACHE_DIR: ${{ runner.temp }}/uv-cache
       run: uv run scripts/bootstrap_vault_appliance.py
 
     - name: Publish bootstrap outputs
