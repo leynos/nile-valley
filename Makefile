@@ -81,9 +81,8 @@ fmt:
 	$(MDTABLEFIX) --in-place $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
 	$(MDLINT) --fix "**/*.md"
 
-lint:
+lint: yamllint-tracked actionlint
 	$(MAKE) interrogate
-	$(MAKE) yamllint-tracked actionlint
 	$(MAKE) lint-makefile lint-actions lint-infra
 
 # Interrogate measures docstring presence over the Python files it scans under
@@ -390,8 +389,7 @@ ACTIONLINT ?= actionlint
 # manifests. `.yamllint.yml` resolves its base against the working directory.
 .PHONY: yamllint-tracked actionlint
 yamllint-tracked:
-	git ls-files --cached -- '*.yml' '*.yaml' >/dev/null
-	git ls-files -z '*.yml' '*.yaml' | xargs -0 -r $(YAMLLINT) --strict --
+	set -euo pipefail; git ls-files -z '*.yml' '*.yaml' | xargs -0 -r $(YAMLLINT) --strict --
 
 actionlint:
 	$(ACTIONLINT)
