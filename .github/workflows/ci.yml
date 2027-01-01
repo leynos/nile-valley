@@ -259,6 +259,15 @@ jobs:
       - name: YAML lint
         run: make yamllint
 
+      # `~/.local/bin` is restored from a cache that may hold older binaries,
+      # so the log records which ones the lint step resolves.
+      - name: Report YAML lint tool versions
+        run: |
+          set -euo pipefail
+          command -v yamllint actionlint shellcheck
+          yamllint --version
+          actionlint -version
+
       - name: Lint
         run: make lint
 
