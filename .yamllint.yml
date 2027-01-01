@@ -1,0 +1,7 @@
+---
+extends: .yamllint-estate.yml
+# The Traefik CRDs are generated from the chart and keep its long descriptions.
+# A local `ignore` replaces the base one, so the Helm template glob is restated.
+ignore: |
+  **/charts/**/templates/
+  infra/modules/traefik/crds/traefik-crds.yaml

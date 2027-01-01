@@ -81,7 +81,7 @@ fmt:
 	$(MDTABLEFIX) --in-place $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
 	$(MDLINT) --fix "**/*.md"
 
-lint:
+lint: yamllint-tracked actionlint
 	$(MAKE) interrogate
 	$(MAKE) lint-makefile lint-actions lint-infra
 
@@ -381,3 +381,15 @@ valkey-policy: ## Run Valkey render policy checks
 platform-render-test: ## Run platform_render module Terratest suite
 	@echo "Running platform_render module tests..."
 	cd infra/modules/platform_render/tests && $(GO_TEST_ENV) go test -v -timeout 30m ./...
+
+YAMLLINT ?= yamllint
+ACTIONLINT ?= actionlint
+
+# Every tracked YAML file; the `yamllint` target above checks rendered Helm
+# manifests. `.yamllint.yml` resolves its base against the working directory.
+.PHONY: yamllint-tracked actionlint
+yamllint-tracked:
+	set -euo pipefail; git ls-files -z '*.yml' '*.yaml' | xargs -0 -r $(YAMLLINT) --strict --
+
+actionlint:
+	$(ACTIONLINT)

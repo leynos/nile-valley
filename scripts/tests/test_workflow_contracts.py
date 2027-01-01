@@ -53,9 +53,9 @@ INSTALLER_STEP_IDS = (
     "setup-uv",
     "install-nixie",
     "setup-helm",
+    "install-yaml-lint",
     "install-uv-tools",
     "install-action-validator",
-    "install-actionlint",
     "install-checkmake",
     "install-tflint",
 )
@@ -63,9 +63,8 @@ INSTALLER_STEP_IDS = (
 # Installers that download a release artefact and must skip the download when
 # the tooling cache already holds a matching, verified executable.
 PROBE_GUARDED_INSTALLERS = {
-    "install-uv-tools": ("yamllint --version", "mbake --version"),
+    "install-uv-tools": ("mbake --version",),
     "install-action-validator": ("action-validator --version",),
-    "install-actionlint": ("actionlint -version",),
     "install-checkmake": ("checkmake --version",),
 }
 
@@ -82,7 +81,7 @@ GATE_TARGETS = (
 )
 
 # Installers that fetch an archive over the network must verify a pinned digest.
-CHECKSUM_VERIFIED_INSTALLERS = ("install-actionlint", "install-checkmake")
+CHECKSUM_VERIFIED_INSTALLERS = ("install-checkmake",)
 
 
 @pytest.fixture(name="workflows", scope="module")
@@ -234,8 +233,10 @@ def test_self_hosted_labels_are_registered_with_actionlint(
     assert used <= registered, (
         f"labels missing from .github/actionlint.yaml: {sorted(used - registered)}"
     )
-    assert registered <= used, (
-        f"labels registered but unused: {sorted(registered - used)}"
+    # `ubicloud-*` is the estate wildcard the actionlint baseline requires.
+    unused = registered - used - {"ubicloud-*"}
+    assert not unused, (
+        f"labels registered but unused: {sorted(unused)}"
     )
 
 
