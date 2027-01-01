@@ -43,9 +43,9 @@ def _make(
     activate(cmd_mox)
     completed = subprocess.run(  # noqa: S603  # fixed argument list, no shell
         [gnu_make(), "--directory", str(REPO_ROOT), target],
-        # An inherited UV (`uv run` sets it) puts uv's directory ahead of the
-        # shims on the recipe's PATH.
-        env={key: value for key, value in os.environ.items() if key != "UV"},
+        # An inherited UV (`uv run` sets it, and MAKEFLAGS can carry it) puts
+        # uv's directory ahead of the shims on the recipe's PATH.
+        env={key: value for key, value in os.environ.items() if key not in {"UV", "MAKEFLAGS", "MFLAGS"}},
         capture_output=True,
         text=True,
         check=False,

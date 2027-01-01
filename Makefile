@@ -48,7 +48,9 @@ UV_GATE ?= python3 scripts/uv_gate.py
 UV ?= uv
 # The helper finds uv on PATH, so a caller's UV=/path/to/uv is honoured by putting
 # that uv's directory first on PATH for every recipe.
-export PATH := $(if $(findstring /,$(UV)),$(patsubst %/,%,$(dir $(UV))):)$(PATH)
+ifneq ($(findstring /,$(UV)),)
+PATH := $(patsubst %/,%,$(dir $(UV))):$(PATH)
+endif
 
 # The spelling gate is one pinned command: it regenerates `typos.toml` from the
 # live shared dictionary and `typos.local.toml`, runs the pinned Typos binary
